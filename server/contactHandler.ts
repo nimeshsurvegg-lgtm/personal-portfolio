@@ -1,9 +1,17 @@
 import crypto from 'node:crypto';
+import { Resend } from 'resend';
 
 export const ALLOWED_REASONS = [
   'Internship opportunity',
   'Job opportunity',
   'Freelance project',
+  'Project collaboration',
+  'Educational / research code usage',
+  'Commercial licensing request',
+  'Permission / reproduction request',
+  'Attribution request',
+  'Copyright / IP concern',
+  'Privacy concern',
   'Collaboration',
   'Hackathon or technical discussion',
   'General enquiry',
@@ -22,12 +30,30 @@ export interface ContactPayload {
   source?: unknown;
 }
 
+export interface EmailSendParams {
+  from: string;
+  to: string[];
+  replyTo?: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export interface EmailSendResponse {
+  data: { id: string } | null;
+  error: { message: string; name?: string } | null;
+}
+
+export type EmailSender = (
+  apiKey: string,
+  params: EmailSendParams
+) => Promise<EmailSendResponse>;
+
 export interface ContactHandlerDeps {
   env?: Record<string, string | undefined>;
-  fetchImpl?: typeof fetch;
+  sendEmailImpl?: EmailSender;
   rateStore?: Map<string, number[]>;
   dedupeStore?: Map<string, number>;
-  resendApiUrl?: string;
 }
 
 export interface ContactResult {
@@ -61,16 +87,31 @@ export function escapeHtml(str: string): string {
 const defaultRateStore = new Map<string, number[]>();
 const defaultDedupeStore = new Map<string, number>();
 
+const defaultResendSender: EmailSender = async (apiKey, params) => {
+  const resend = new Resend(apiKey);
+  const { data, error } = await resend.emails.send({
+    from: params.from,
+    to: params.to,
+    replyTo: params.replyTo,
+    subject: params.subject,
+    html: params.html,
+    text: params.text,
+  });
+  return {
+    data: data ? { id: data.id } : null,
+    error: error ? { message: error.message, name: error.name } : null,
+  };
+};
+
 export async function handleContactRequest(
   payload: ContactPayload,
   clientIp: string,
   deps: ContactHandlerDeps = {}
 ): Promise<ContactResult> {
   const env = deps.env ?? process.env;
-  const fetchFn = deps.fetchImpl ?? fetch;
+  const sendEmail = deps.sendEmailImpl ?? defaultResendSender;
   const rateStore = deps.rateStore ?? defaultRateStore;
   const dedupeStore = deps.dedupeStore ?? defaultDedupeStore;
-  const resendApiUrl = deps.resendApiUrl ?? 'https://api.resend.com/emails';
 
   // 1. Honeypot check
   if (typeof payload.website === 'string' && payload.website.trim().length > 0) {
@@ -103,7 +144,10 @@ export async function handleContactRequest(
   // 3. Extract & validate fields
   const rawName = typeof payload.fullName === 'string' ? payload.fullName : '';
   const rawEmail = typeof payload.email === 'string' ? payload.email : '';
-  const rawReason = typeof payload.reason === 'string' ? payload.reason : '';
+  const rawReason =
+    typeof payload.reason === 'string' && payload.reason.trim().length > 0
+      ? payload.reason
+      : 'General enquiry';
   const rawSubject = typeof payload.subject === 'string' ? payload.subject : '';
   const rawMessage = typeof payload.message === 'string' ? payload.message : '';
   const rawSource = typeof payload.source === 'string' ? payload.source : 'portfolio-contact';
@@ -224,7 +268,6 @@ export async function handleContactRequest(
     };
   }
 
-  // Record attempt in rate limiter & dedupe cache
   recent.push(now);
   rateStore.set(ipKey, recent);
 
@@ -269,31 +312,18 @@ export async function handleContactRequest(
     message,
   ].join('\n');
 
-  // 6. Send email via Resend REST API
+  // 6. Send email via Official Resend Node.js SDK
   try {
-    const providerRes = await fetchFn(resendApiUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [recipientEmail],
-        reply_to: email,
-        subject: emailSubject,
-        html: htmlBody,
-        text: textBody,
-      }),
+    const providerRes = await sendEmail(resendKey, {
+      from: fromEmail,
+      to: [recipientEmail],
+      replyTo: email,
+      subject: emailSubject,
+      html: htmlBody,
+      text: textBody,
     });
 
-    const providerData = (await providerRes.json().catch(() => ({}))) as {
-      id?: string;
-      message?: string;
-      error?: string;
-    };
-
-    if (!providerRes.ok) {
+    if (providerRes.error || !providerRes.data?.id) {
       return {
         status: 502,
         body: {
@@ -311,21 +341,14 @@ export async function handleContactRequest(
     let ackSent = false;
     if (env.SEND_VISITOR_ACK === 'true') {
       try {
-        const ackRes = await fetchFn(resendApiUrl, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: fromEmail,
-            to: [email],
-            subject: 'Thank you for contacting Nimesh Surve',
-            text: `Hi ${fullName},\n\nThank you for contacting Nimesh. Your message has been received.\n\nSubject: ${subject}\nCategory: ${rawReason}\n\nBest regards,\nNimesh Surve`,
-            html: `<p>Hi ${escapeHtml(fullName)},</p><p>Thank you for contacting Nimesh. Your message has been received.</p><p><strong>Subject:</strong> ${escapeHtml(subject)}<br/><strong>Category:</strong> ${escapeHtml(rawReason)}</p><p>Best regards,<br/>Nimesh Surve</p>`,
-          }),
+        const ackRes = await sendEmail(resendKey, {
+          from: fromEmail,
+          to: [email],
+          subject: 'Thank you for contacting Nimesh Surve',
+          text: `Hi ${fullName},\n\nThank you for contacting Nimesh. Your message has been received.\n\nSubject: ${subject}\nCategory: ${rawReason}\n\nBest regards,\nNimesh Surve`,
+          html: `<p>Hi ${escapeHtml(fullName)},</p><p>Thank you for contacting Nimesh. Your message has been received.</p><p><strong>Subject:</strong> ${escapeHtml(subject)}<br/><strong>Category:</strong> ${escapeHtml(rawReason)}</p><p>Best regards,<br/>Nimesh Surve</p>`,
         });
-        ackSent = ackRes.ok;
+        ackSent = Boolean(!ackRes.error && ackRes.data?.id);
       } catch {
         ackSent = false;
       }
@@ -335,7 +358,7 @@ export async function handleContactRequest(
       status: 200,
       body: {
         ok: true,
-        id: providerData.id,
+        id: providerRes.data.id,
         ackSent,
         message:
           "Message sent successfully! Thank you for reaching out. I'll get back to you as soon as possible.",

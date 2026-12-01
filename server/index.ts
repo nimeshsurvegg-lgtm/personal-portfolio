@@ -12,12 +12,52 @@ const distDir = path.join(rootDir, 'dist');
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
 
+const CSP_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "frame-src 'self'",
+  "object-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+].join('; ');
+
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:4173')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+// Security headers across all HTTP responses
+app.use((_req, res, next) => {
+  res.setHeader('Content-Security-Policy', CSP_POLICY);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+// Explicitly block dotfiles, env files, or source/config files
+app.use((req, res, next) => {
+  const reqPath = req.path || '';
+  if (
+    /\/\.[^/]+/i.test(reqPath) ||
+    /^\/(package(-lock)?\.json|tsconfig.*\.json|vercel\.json|server\/)/i.test(reqPath)
+  ) {
+    res.status(404).json({ ok: false, error: 'Not found.' });
+    return;
+  }
+  next();
+});
 
 app.use(
   cors({
@@ -35,6 +75,7 @@ app.use(
 app.use(express.json({ limit: '24kb' }));
 
 app.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const configured = Boolean(
     process.env.RESEND_API_KEY?.trim() &&
       process.env.CONTACT_EMAIL?.trim() &&
@@ -44,6 +85,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.post('/api/contact', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const clientIp =
     (typeof req.headers['x-forwarded-for'] === 'string'
       ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
@@ -56,7 +98,7 @@ app.post('/api/contact', async (req, res) => {
   res.status(result.status).json(result.body);
 });
 
-// Handle oversized JSON payloads cleanly
+// Handle oversized JSON payloads and CORS cleanly
 app.use(
   (
     err: { type?: string; message?: string },
@@ -77,9 +119,13 @@ app.use(
 );
 
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(distDir));
-  app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(distDir, 'index.html'));
+  app.use(express.static(distDir, { dotfiles: 'deny' }));
+  app.use((req, res, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    res.sendFile('index.html', { root: distDir });
   });
 }
 

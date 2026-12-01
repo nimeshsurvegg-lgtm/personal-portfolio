@@ -20,9 +20,26 @@ const WorldPage = lazy(() =>
   import('./pages/WorldPage').then((m) => ({ default: m.WorldPage }))
 );
 
+const PrivacyPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.TermsPage }))
+);
+const CopyrightPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.CopyrightPage }))
+);
+const DisclaimerPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.DisclaimerPage }))
+);
+const PermissionsPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.PermissionsPage }))
+);
+
 function AppShell() {
   const location = useLocation();
   const isWorld = location.pathname === '/world';
+  const isHomeRoute = location.pathname === '/';
   const [introDone, setIntroDone] = useState(false);
 
   const handleIntroComplete = useCallback(() => {
@@ -59,7 +76,7 @@ function AppShell() {
     <>
       {!isWorld && <CursorParticleField />}
       {!isWorld && <KineticMascotCursor />}
-      {!isWorld && !introDone && <OpeningSequence onComplete={handleIntroComplete} />}
+      {isHomeRoute && !introDone && <OpeningSequence onComplete={handleIntroComplete} />}
       {!isWorld && <Navbar />}
       <Suspense
         fallback={
@@ -72,6 +89,11 @@ function AppShell() {
           <Route path="/" element={<HomePage ready={introDone} />} />
           <Route path="/projects/:slug" element={<ProjectCaseStudyPage />} />
           <Route path="/world" element={<WorldPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/copyright" element={<CopyrightPage />} />
+          <Route path="/disclaimer" element={<DisclaimerPage />} />
+          <Route path="/permissions" element={<PermissionsPage />} />
           <Route path="*" element={<HomePage ready={introDone} />} />
         </Routes>
       </Suspense>

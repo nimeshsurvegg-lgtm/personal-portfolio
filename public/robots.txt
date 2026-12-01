@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Allow: /copyright
+Allow: /disclaimer
+Allow: /permissions
+Allow: /world
+Disallow: /api/

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, Mail, Send, ShieldCheck } from 'lucide-react';
 import { PROFILE } from '../data/profile';
 import { MagneticControl } from './MagneticButton';
@@ -7,7 +8,13 @@ export const CONTACT_REASONS = [
   'Internship opportunity',
   'Job opportunity',
   'Freelance project',
-  'Collaboration',
+  'Project collaboration',
+  'Educational / research code usage',
+  'Commercial licensing request',
+  'Permission / reproduction request',
+  'Attribution request',
+  'Copyright / IP concern',
+  'Privacy concern',
   'Hackathon or technical discussion',
   'General enquiry',
   'Other',
@@ -16,13 +23,29 @@ export const CONTACT_REASONS = [
 interface ContactFormCardProps {
   source?: string;
   compact?: boolean;
+  defaultReason?: string;
 }
 
-export function ContactFormCard({ source = 'portfolio-contact', compact = false }: ContactFormCardProps) {
+export function ContactFormCard({
+  source = 'portfolio-contact',
+  compact = false,
+  defaultReason,
+}: ContactFormCardProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [reason, setReason] = useState<string>(CONTACT_REASONS[0]);
+  const [reason, setReason] = useState<string>(() => {
+    if (defaultReason && (CONTACT_REASONS as readonly string[]).includes(defaultReason)) {
+      return defaultReason;
+    }
+    return CONTACT_REASONS[0];
+  });
   const [subject, setSubject] = useState('');
+
+  useEffect(() => {
+    if (defaultReason && (CONTACT_REASONS as readonly string[]).includes(defaultReason)) {
+      setReason(defaultReason);
+    }
+  }, [defaultReason]);
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState(''); // Honeypot
   const [submitting, setSubmitting] = useState(false);
@@ -209,7 +232,7 @@ export function ContactFormCard({ source = 'portfolio-contact', compact = false 
             htmlFor={`contact-reason-${source}`}
             className="block font-mono text-[10px] font-semibold tracking-[0.18em] text-[#111317]"
           >
-            REASON FOR CONTACTING *
+            PURPOSE / REASON FOR CONTACTING *
           </label>
           <select
             id={`contact-reason-${source}`}
@@ -314,9 +337,20 @@ export function ContactFormCard({ source = 'portfolio-contact', compact = false 
       </div>
 
       <p className="mt-4 border-t border-[#111317]/10 pt-3 text-[11px] leading-relaxed text-[#525866]">
-        Privacy notice: Your name, email address, and message are used solely to deliver your
-        enquiry to Nimesh Surve and reply to you. They are not sold or stored in third-party
-        marketing lists.
+        Privacy notice: Your name, email address, and message are delivered via our server API
+        (Resend) solely to respond to Nimesh Surve enquiries—never sold or added to marketing lists.
+        See{' '}
+        <Link to="/privacy" className="font-medium text-[#111317] underline decoration-[#E85D2A]">
+          Privacy Policy
+        </Link>{' '}
+        &amp;{' '}
+        <Link
+          to="/permissions"
+          className="font-medium text-[#111317] underline decoration-[#E85D2A]"
+        >
+          Permissions
+        </Link>
+        .
       </p>
     </form>
   );

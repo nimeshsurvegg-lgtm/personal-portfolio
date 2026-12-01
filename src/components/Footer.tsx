@@ -155,20 +155,55 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Copyright + Back to Top */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F4F1EA]/12 pt-8">
-          <p className="font-mono text-[11px] tracking-[0.14em] text-[#F4F1EA]/55">
-            © {new Date().getFullYear()} {PROFILE.name.toUpperCase()} · THREE.JS · GSAP · REACT
-          </p>
-
-          <MagneticControl
-            cursorLabel="OPEN"
-            onClick={scrollToTop}
-            className="inline-flex items-center gap-2 rounded-full border border-[#F4F1EA]/25 bg-[#14181F] px-5 py-2.5 font-mono text-[11px] font-semibold tracking-[0.18em] text-[#F4F1EA] transition hover:border-[#E85D2A] hover:bg-[#E85D2A] hover:text-[#0B0D10]"
+        {/* Legal Navigation & Copyright Attribution */}
+        <div className="flex flex-col gap-4 border-t border-[#F4F1EA]/12 pt-8">
+          <nav
+            aria-label="Legal policies"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[11px] text-[#F4F1EA]/75"
           >
-            BACK TO TOP
-            <ArrowUp className="h-3.5 w-3.5" />
-          </MagneticControl>
+            <Link to="/privacy" className="transition hover:text-[#E85D2A]">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true" className="text-[#F4F1EA]/25">
+              |
+            </span>
+            <Link to="/terms" className="transition hover:text-[#E85D2A]">
+              Terms of Use
+            </Link>
+            <span aria-hidden="true" className="text-[#F4F1EA]/25">
+              |
+            </span>
+            <Link to="/copyright" className="transition hover:text-[#E85D2A]">
+              Copyright
+            </Link>
+            <span aria-hidden="true" className="text-[#F4F1EA]/25">
+              |
+            </span>
+            <Link to="/disclaimer" className="transition hover:text-[#E85D2A]">
+              Disclaimer
+            </Link>
+            <span aria-hidden="true" className="text-[#F4F1EA]/25">
+              |
+            </span>
+            <Link to="/permissions" className="text-[#D9A441] transition hover:text-[#E85D2A]">
+              Permissions
+            </Link>
+          </nav>
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="font-mono text-[11px] tracking-[0.12em] text-[#F4F1EA]/60">
+              © {new Date().getFullYear()} Nimesh Surve. All rights reserved. · Personal Student Developer Portfolio
+            </p>
+
+            <MagneticControl
+              cursorLabel="OPEN"
+              onClick={scrollToTop}
+              className="inline-flex items-center gap-2 rounded-full border border-[#F4F1EA]/25 bg-[#14181F] px-5 py-2.5 font-mono text-[11px] font-semibold tracking-[0.18em] text-[#F4F1EA] transition hover:border-[#E85D2A] hover:bg-[#E85D2A] hover:text-[#0B0D10]"
+            >
+              BACK TO TOP
+              <ArrowUp className="h-3.5 w-3.5" />
+            </MagneticControl>
+          </div>
         </div>
       </div>
     </footer>

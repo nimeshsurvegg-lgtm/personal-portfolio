@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import {
   Award,
   Briefcase,
+  CheckCircle2,
   Compass,
   ExternalLink,
   FileDown,
@@ -18,16 +20,25 @@ import { TECH_STACK } from '../data/techStack';
 import {
   CAREER_AMBITIONS,
   getProjectForLandmark,
+  SKILL_CHALLENGE_QUESTIONS,
   type WorldLandmark,
 } from './voxelData';
 
 interface LandmarkModalProps {
   landmark: WorldLandmark;
   onClose: () => void;
+  onChallengeComplete?: () => void;
 }
 
-export function LandmarkModal({ landmark, onClose }: LandmarkModalProps) {
+export function LandmarkModal({ landmark, onClose, onChallengeComplete }: LandmarkModalProps) {
   const project = landmark.kind === 'project' ? getProjectForLandmark(landmark.projectSlug) : undefined;
+  const [skillTab, setSkillTab] = useState<'skills' | 'challenge'>('skills');
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [challengeSubmitted, setChallengeSubmitted] = useState(false);
+
+  const allCorrect =
+    challengeSubmitted &&
+    SKILL_CHALLENGE_QUESTIONS.every((q, idx) => answers[idx] === q.answerIndex);
 
   return (
     <div
@@ -196,39 +207,143 @@ export function LandmarkModal({ landmark, onClose }: LandmarkModalProps) {
 
           {landmark.kind === 'skills' && (
             <>
-              <div className="flex items-center gap-2 font-mono text-xs text-[#D9A441]">
-                <Wrench className="h-4 w-4 text-[#E85D2A]" />
-                <span>Verified Resume Skills &amp; Where They Were Applied (No Arbitrary Percentages)</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 font-mono text-xs text-[#D9A441]">
+                  <Wrench className="h-4 w-4 text-[#E85D2A]" />
+                  <span>Verified Resume Skills &amp; Summit Challenge</span>
+                </div>
+                <div className="flex gap-1.5 rounded-full border border-[#F4F1EA]/15 bg-[#0B0D10] p-1 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setSkillTab('skills')}
+                    className={`rounded-full px-3 py-1 transition ${
+                      skillTab === 'skills'
+                        ? 'bg-[#D9A441] font-semibold text-[#0B0D10]'
+                        : 'text-[#F4F1EA]/75 hover:text-[#F4F1EA]'
+                    }`}
+                  >
+                    TECH TERMINALS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSkillTab('challenge')}
+                    className={`rounded-full px-3 py-1 transition ${
+                      skillTab === 'challenge'
+                        ? 'bg-[#E85D2A] font-semibold text-[#0B0D10]'
+                        : 'text-[#F4F1EA]/75 hover:text-[#F4F1EA]'
+                    }`}
+                  >
+                    SKILL CHALLENGE
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {TECH_STACK.map((skill) => (
-                  <div
-                    key={skill.id}
-                    className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-lg font-bold text-[#F4F1EA]">
-                        {skill.name}
-                      </span>
-                      <span className="font-mono text-[9px] text-[#E85D2A]">
-                        {skill.category.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs text-[#F4F1EA]/75">{skill.role}</p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {skill.usedIn.map((u) => (
-                        <span
-                          key={u.label}
-                          className="rounded bg-[#14181F] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
-                        >
-                          {u.label}
+              {skillTab === 'skills' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {TECH_STACK.map((skill) => (
+                    <div
+                      key={skill.id}
+                      className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-display text-lg font-bold text-[#F4F1EA]">
+                          {skill.name}
                         </span>
-                      ))}
+                        <span className="font-mono text-[9px] text-[#E85D2A]">
+                          {skill.category.toUpperCase()}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs text-[#F4F1EA]/75">{skill.role}</p>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {skill.usedIn.map((u) => (
+                          <span
+                            key={u.label}
+                            className="rounded bg-[#14181F] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
+                          >
+                            {u.label}
+                          </span>
+                        ))}
+                      </div>
                     </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="font-mono text-xs text-[#F4F1EA]/75">
+                    Answer all {SKILL_CHALLENGE_QUESTIONS.length} verified engineering questions to
+                    complete the Skill Mountains Challenge.
+                  </p>
+                  {SKILL_CHALLENGE_QUESTIONS.map((item, qIdx) => {
+                    const selected = answers[qIdx];
+                    const isRight = selected === item.answerIndex;
+                    return (
+                      <div
+                        key={qIdx}
+                        className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
+                      >
+                        <p className="font-display text-sm font-bold text-[#F4F1EA]">
+                          {qIdx + 1}. {item.question}
+                        </p>
+                        <div className="mt-3 grid grid-cols-1 gap-2">
+                          {item.options.map((opt, optIdx) => {
+                            const active = selected === optIdx;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => {
+                                  setAnswers((prev) => ({ ...prev, [qIdx]: optIdx }));
+                                  setChallengeSubmitted(false);
+                                }}
+                                className={`rounded-xl border px-3 py-2 text-left font-mono text-xs transition ${
+                                  active
+                                    ? 'border-[#E85D2A] bg-[#E85D2A]/20 text-[#F4F1EA]'
+                                    : 'border-[#F4F1EA]/15 bg-[#14181F] text-[#F4F1EA]/80 hover:border-[#D9A441]/50'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {challengeSubmitted && (
+                          <p
+                            className={`mt-2.5 font-mono text-[11px] ${
+                              isRight ? 'text-[#6ee7b7]' : 'text-[#fca5a5]'
+                            }`}
+                          >
+                            {isRight ? 'Correct: ' : 'Tip: '}
+                            {item.explanation}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChallengeSubmitted(true);
+                        if (
+                          SKILL_CHALLENGE_QUESTIONS.every((q, idx) => answers[idx] === q.answerIndex)
+                        ) {
+                          onChallengeComplete?.();
+                        }
+                      }}
+                      className="rounded-full bg-[#E85D2A] px-5 py-2 font-mono text-xs font-semibold text-[#0B0D10] transition hover:bg-[#D9A441]"
+                    >
+                      VERIFY ANSWERS
+                    </button>
+                    {allCorrect && (
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#6ee7b7]">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Skill Challenge Completed!
+                      </span>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
             </>
           )}
 
