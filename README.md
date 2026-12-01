@@ -39,21 +39,21 @@ Personal developer portfolio featuring:
 
 ## Email Provider Setup & Environment Variables
 
-Copy `.env.example` to `.env` (for local runs) and set the same variables in Vercel Project Settings:
+Copy `.env.example` to `.env` (for local runs) and set `RESEND_API_KEY` (and optional overrides) in Vercel Project Settings:
 
 ```env
 RESEND_API_KEY=re_xxxxxxxxx
 CONTACT_EMAIL=nimeshsurvegg@gmail.com
-CONTACT_FROM_EMAIL="Nimesh Portfolio <contact@yourdomain.com>"
+CONTACT_FROM_EMAIL="Portfolio <onboarding@resend.dev>"
 SEND_VISITOR_ACK=false
 PORT=3001
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:4173
 ```
 
-### Resend & Vercel Deployment Checklist
+### Domain-Free Resend Testing & Vercel Checklist
 1. Create an API key at [resend.com](https://resend.com) (`RESEND_API_KEY`).
-2. Verify your sending domain in Resend (or use Resend's sandbox sender strictly when sending to your own Resend account email) and set `CONTACT_FROM_EMAIL` to that verified sender.
-3. Set `CONTACT_EMAIL` to your inbox (`nimeshsurvegg@gmail.com`). Never expose `RESEND_API_KEY` in client code or commit `.env`.
+2. **Domain-free testing:** Keep `CONTACT_FROM_EMAIL="Portfolio <onboarding@resend.dev>"` (also the server default when omitted) and `CONTACT_EMAIL=nimeshsurvegg@gmail.com`. Resend's `@resend.dev` sandbox only permits sending to your own Resend account email (`nimeshsurvegg@gmail.com`), so third-party visitor acknowledgements remain disabled automatically in testing mode.
+3. Never expose `RESEND_API_KEY` in client code or commit `.env`.
 4. `vercel.json` excludes `/api/*` from the SPA catch-all rewrite so `api/contact.ts` and `api/health.ts` execute cleanly as serverless functions.
 
 ---

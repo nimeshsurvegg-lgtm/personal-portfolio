@@ -252,21 +252,27 @@ export async function handleContactRequest(
   }
 
   // 5. Verify server-side Resend credentials exist (never fake delivery)
-  const resendKey = env.RESEND_API_KEY?.trim();
-  const recipientEmail = env.CONTACT_EMAIL?.trim();
-  const fromEmail = env.CONTACT_FROM_EMAIL?.trim();
+  const DEFAULT_CONTACT_EMAIL = 'nimeshsurvegg@gmail.com';
+  const DEFAULT_CONTACT_FROM = 'Portfolio <onboarding@resend.dev>';
 
-  if (!resendKey || !recipientEmail || !fromEmail || !EMAIL_RE.test(recipientEmail)) {
+  const resendKey = env.RESEND_API_KEY?.trim();
+  const recipientEmail = env.CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
+  const fromEmail = env.CONTACT_FROM_EMAIL?.trim() || DEFAULT_CONTACT_FROM;
+
+  if (!resendKey || !EMAIL_RE.test(recipientEmail)) {
     return {
       status: 503,
       body: {
         ok: false,
         code: 'EMAIL_NOT_CONFIGURED',
         error:
-          'Server email delivery is not configured yet (RESEND_API_KEY, CONTACT_EMAIL, and verified CONTACT_FROM_EMAIL are required).',
+          'Server email delivery is not configured yet (RESEND_API_KEY is required on the server).',
       },
     };
   }
+
+  // Resend domain-free testing mode (@resend.dev) permits delivery only to your verified account email
+  const isResendTestingSender = /@resend\.dev\b/i.test(fromEmail);
 
   recent.push(now);
   rateStore.set(ipKey, recent);
@@ -338,8 +344,9 @@ export async function handleContactRequest(
     dedupeStore.set(fingerprint, now);
 
     // 7. Optional visitor acknowledgement ONLY after primary delivery succeeds
+    // Note: Disabled automatically in @resend.dev domain-free testing mode (Resend restricts delivery to your verified account inbox)
     let ackSent = false;
-    if (env.SEND_VISITOR_ACK === 'true') {
+    if (env.SEND_VISITOR_ACK === 'true' && (!isResendTestingSender || email === recipientEmail.toLowerCase())) {
       try {
         const ackRes = await sendEmail(resendKey, {
           from: fromEmail,

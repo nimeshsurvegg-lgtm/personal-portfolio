@@ -218,7 +218,35 @@ async function runTests() {
   assert.equal(capturedEmails.length, permCountBefore + 2);
   assert.ok(capturedEmails[permCountBefore].params.html.includes('Educational / research code usage'));
 
-  console.log('ALL 10 RESEND CONTACT & PERMISSION TESTS PASSED!');
+  // 11. Domain-free Resend testing defaults (Portfolio <onboarding@resend.dev> -> nimeshsurvegg@gmail.com + Reply-To + blocks external ack)
+  const testCountBefore = capturedEmails.length;
+  const domainFreeRes = await handleContactRequest(
+    {
+      fullName: 'Ananya Verma',
+      email: 'ananya.visitor@example.com',
+      reason: 'Internship opportunity',
+      subject: 'Frontend Internship Opening',
+      message: 'Testing domain-free Resend configuration with Reply-To header.',
+      source: 'portfolio-contact',
+    },
+    '203.0.113.58',
+    {
+      env: { RESEND_API_KEY: 're_test_key_123', SEND_VISITOR_ACK: 'true' },
+      rateStore: new Map(),
+      dedupeStore: new Map(),
+      sendEmailImpl: mockSender,
+    }
+  );
+  assert.equal(domainFreeRes.status, 200);
+  assert.equal(domainFreeRes.body.ok, true);
+  assert.equal(domainFreeRes.body.ackSent, false);
+  // Strictly 1 email dispatched (visitor ack skipped cleanly in @resend.dev mode)
+  assert.equal(capturedEmails.length, testCountBefore + 1);
+  assert.equal(capturedEmails[testCountBefore].params.from, 'Portfolio <onboarding@resend.dev>');
+  assert.deepEqual(capturedEmails[testCountBefore].params.to, ['nimeshsurvegg@gmail.com']);
+  assert.equal(capturedEmails[testCountBefore].params.replyTo, 'ananya.visitor@example.com');
+
+  console.log('ALL 11 RESEND CONTACT & DOMAIN-FREE TESTING TESTS PASSED!');
 }
 
 runTests().catch((err) => {

@@ -14,15 +14,14 @@ export default function handler(req: IncomingMessage, res: VercelRes) {
     return;
   }
 
-  const emailConfigured = Boolean(
-    process.env.RESEND_API_KEY?.trim() &&
-      process.env.CONTACT_EMAIL?.trim() &&
-      process.env.CONTACT_FROM_EMAIL?.trim()
-  );
+  const fromEmail = process.env.CONTACT_FROM_EMAIL?.trim() || 'Portfolio <onboarding@resend.dev>';
+  const emailConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
+  const testingMode = /@resend\.dev\b/i.test(fromEmail);
 
   res.status(200).json({
     ok: true,
     provider: 'resend',
     emailConfigured,
+    mode: testingMode ? 'domain-free-testing' : 'custom-domain',
   });
 }

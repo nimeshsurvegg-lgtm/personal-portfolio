@@ -76,12 +76,15 @@ app.use(express.json({ limit: '24kb' }));
 
 app.get('/api/health', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const configured = Boolean(
-    process.env.RESEND_API_KEY?.trim() &&
-      process.env.CONTACT_EMAIL?.trim() &&
-      process.env.CONTACT_FROM_EMAIL?.trim()
-  );
-  res.json({ ok: true, emailConfigured: configured });
+  const fromEmail = process.env.CONTACT_FROM_EMAIL?.trim() || 'Portfolio <onboarding@resend.dev>';
+  const configured = Boolean(process.env.RESEND_API_KEY?.trim());
+  const testingMode = /@resend\.dev\b/i.test(fromEmail);
+  res.json({
+    ok: true,
+    provider: 'resend',
+    emailConfigured: configured,
+    mode: testingMode ? 'domain-free-testing' : 'custom-domain',
+  });
 });
 
 app.post('/api/contact', async (req, res) => {
