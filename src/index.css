@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  --obsidian: #0B0D10;
+  --graphite: #14181F;
+  --stone: #F4F1EA;
+  --limestone: #E7E2D6;
+  --ember: #E85D2A;
+  --brass: #D9A441;
+  --emerald: #2D6A4F;
+  --ink-dark: #111317;
+  --ink-light: #F4F1EA;
+}
+
+html {
+  background-color: #0B0D10;
+  color: #F4F1EA;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* Custom cursor mode on desktop fine-pointer viewports only */
+html.kinetic-cursor-active,
+html.kinetic-cursor-active * {
+  cursor: none !important;
+}
+
+/* Custom precision scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0D10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #E85D2A;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D9A441;
+}
+
+/* Subtle architectural grid overlay */
+.atelier-grid {
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 234, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 234, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.atelier-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(17, 19, 23, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 19, 23, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Marquee track */
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+
+@keyframes marquee-slide-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee-slow {
+  animation: marquee-slide-left 34s linear infinite;
+}
+
+.marquee-group:hover .animate-marquee-slow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-slow {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
