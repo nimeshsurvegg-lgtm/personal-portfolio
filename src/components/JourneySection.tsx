@@ -80,7 +80,7 @@ export function JourneySection() {
     <section
       id="journey"
       ref={sectionRef}
-      className="atelier-grid relative bg-[#0B0D10] px-5 py-24 text-[#F4F1EA] sm:px-8 sm:py-32 lg:px-10"
+      className="atelier-grid relative overflow-x-clip bg-[#0B0D10] px-5 py-24 text-[#F4F1EA] sm:px-8 sm:py-32 lg:px-10"
     >
       <div className="mx-auto max-w-6xl">
         <div className="mb-14 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

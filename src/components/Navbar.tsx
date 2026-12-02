@@ -234,7 +234,7 @@ export function Navbar() {
 
       {/* Full-Screen Mobile/Tablet Overlay Drawer */}
       {mobileOpen && (
-        <div className="min-h-[calc(100dvh-64px)] border-t border-[#F4F1EA]/10 bg-[#0B0D10] px-6 pb-10 pt-6 lg:hidden">
+        <div className="max-h-[calc(100dvh-64px)] min-h-[calc(100dvh-64px)] overflow-y-auto border-t border-[#F4F1EA]/10 bg-[#0B0D10] px-6 pb-10 pt-6 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col divide-y divide-[#F4F1EA]/10">
             {NAV_ITEMS.map((item, idx) => (
               <button

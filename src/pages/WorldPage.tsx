@@ -1100,7 +1100,7 @@ export function WorldPage() {
   return (
     <div
       key="three-d-world"
-      className="relative h-screen w-screen overflow-hidden bg-[#0B0D10] text-[#F4F1EA] select-none"
+      className="relative h-screen w-full overflow-hidden bg-[#0B0D10] text-[#F4F1EA] select-none"
     >
       {/* WebGL Mount */}
       <div ref={mountRef} className="h-full w-full cursor-crosshair" />

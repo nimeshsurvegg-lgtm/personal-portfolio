@@ -67,7 +67,7 @@ export function ProjectCaseStudyPage() {
             <span className="text-[#525866]">{project.status.toUpperCase()}</span>
           </div>
 
-          <h1 className="mt-4 font-display text-5xl font-extrabold leading-[0.92] tracking-tight text-[#111317] sm:text-7xl lg:text-8xl">
+          <h1 className="mt-4 break-words font-display text-3xl font-extrabold leading-[0.94] tracking-tight text-[#111317] sm:text-6xl lg:text-8xl">
             {project.name}
           </h1>
           <p className="mt-2 font-serif text-2xl italic text-[#E85D2A] sm:text-3xl">

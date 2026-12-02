@@ -330,6 +330,9 @@ export async function handleContactRequest(
     });
 
     if (providerRes.error || !providerRes.data?.id) {
+      if (providerRes.error && !deps.sendEmailImpl) {
+        console.error('[contact] Resend rejected delivery:', providerRes.error.name, providerRes.error.message);
+      }
       return {
         status: 502,
         body: {

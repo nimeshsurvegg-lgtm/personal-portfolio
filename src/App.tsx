@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { CursorParticleField } from './components/CursorParticleField';
+import { AdventureChoiceModal } from './components/AdventureChoiceModal';
 import { KineticMascotCursor } from './components/KineticMascotCursor';
 import { OpeningSequence } from './components/OpeningSequence';
 import { Navbar } from './components/Navbar';
@@ -41,10 +42,27 @@ function AppShell() {
   const isWorld = location.pathname === '/world';
   const isHomeRoute = location.pathname === '/';
   const [introDone, setIntroDone] = useState(false);
+  const [showAdventurePopup, setShowAdventurePopup] = useState(false);
 
   const handleIntroComplete = useCallback(() => {
     setIntroDone(true);
     window.setTimeout(() => ScrollTrigger.refresh(), 80);
+    try {
+      if (!sessionStorage.getItem('nimesh_adventure_prompt_seen')) {
+        window.setTimeout(() => setShowAdventurePopup(true), 260);
+      }
+    } catch {
+      window.setTimeout(() => setShowAdventurePopup(true), 260);
+    }
+  }, []);
+
+  const dismissAdventurePopup = useCallback(() => {
+    setShowAdventurePopup(false);
+    try {
+      sessionStorage.setItem('nimesh_adventure_prompt_seen', '1');
+    } catch {
+      // ignore storage unavailable
+    }
   }, []);
 
   useEffect(() => {
@@ -77,6 +95,9 @@ function AppShell() {
       {!isWorld && <CursorParticleField />}
       {!isWorld && <KineticMascotCursor />}
       {isHomeRoute && !introDone && <OpeningSequence onComplete={handleIntroComplete} />}
+      {isHomeRoute && introDone && (
+        <AdventureChoiceModal open={showAdventurePopup} onContinuePortfolio={dismissAdventurePopup} />
+      )}
       {!isWorld && <Navbar />}
       <Suspense
         fallback={
@@ -86,7 +107,7 @@ function AppShell() {
         }
       >
         <Routes>
-          <Route path="/" element={<HomePage ready={introDone} />} />
+          <Route path="/" element={<HomePage ready={introDone && !showAdventurePopup} />} />
           <Route path="/projects/:slug" element={<ProjectCaseStudyPage />} />
           <Route path="/world" element={<WorldPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

@@ -6,8 +6,8 @@ import { ArrowDown, ArrowRight, Box, FileDown, Sparkles } from 'lucide-react';
 import { PROFILE } from '../data/profile';
 import { HeroWebGLCanvas } from './HeroWebGLCanvas';
 import { InteractiveWordmark } from './InteractiveWordmark';
-import { LiquidImageFrame } from './LiquidImageFrame';
 import { MagneticControl } from './MagneticButton';
+import { ParticlePortraitFrame } from './ParticlePortraitFrame';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -112,9 +112,9 @@ export function HeroSection({ ready }: HeroSectionProps) {
     <section
       id="home"
       ref={sectionRef}
-      className="atelier-grid relative w-full bg-[#0B0D10] text-[#F4F1EA] lg:h-[175vh]"
+      className="atelier-grid relative w-full overflow-x-clip bg-[#0B0D10] text-[#F4F1EA] lg:h-[175vh] lg:overflow-x-visible"
     >
-      <div className="sticky top-0 flex min-h-[100dvh] w-full flex-col justify-center overflow-hidden px-5 pb-14 pt-20 sm:px-8 lg:px-10">
+      <div className="relative flex w-full flex-col justify-center overflow-hidden px-5 pb-10 pt-24 sm:px-8 lg:sticky lg:top-0 lg:min-h-[100dvh] lg:pb-14 lg:pt-20">
         {/* Live Three.js GLSL Shader & Particle Field */}
         <HeroWebGLCanvas scrollProgressRef={scrollProgressRef} />
 
@@ -131,16 +131,16 @@ export function HeroSection({ ready }: HeroSectionProps) {
           <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left 8 Cols: Kinetic Syne Headline & Copy */}
           <div className="lg:col-span-8">
-            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#F4F1EA]/15 bg-[#14181F]/80 px-4 py-1.5 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-[#D9A441]" />
-              <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#F4F1EA]/90 sm:text-[11px]">
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-2xl border border-[#F4F1EA]/15 bg-[#14181F]/80 px-3 py-1.5 backdrop-blur-md sm:rounded-full sm:gap-2.5 sm:px-4">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D9A441]" />
+              <span className="font-mono text-[9px] font-medium tracking-[0.1em] text-[#F4F1EA]/90 sm:text-[11px] sm:tracking-[0.2em]">
                 {PROFILE.roleBadge}
               </span>
             </div>
 
             <h1
               ref={headlineRef}
-              className="font-display text-[clamp(1.68rem,4.8vw,4.15rem)] font-extrabold leading-[0.92] tracking-[-0.04em] text-[#F4F1EA]"
+              className="font-display text-[clamp(1.42rem,5.2vw,4.15rem)] font-extrabold leading-[0.94] tracking-[-0.04em] text-[#F4F1EA] sm:text-[clamp(1.68rem,4.8vw,4.15rem)] sm:leading-[0.92]"
             >
               {PROFILE.headlineLines.map((line, lineIdx) => (
                 <span
@@ -216,12 +216,12 @@ export function HeroSection({ ready }: HeroSectionProps) {
               data-cursor="INSPECT"
               className="mx-auto max-w-[290px] rounded-3xl border border-[#F4F1EA]/15 bg-[#14181F]/85 p-3.5 shadow-[0_32px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-transform duration-200 ease-out"
             >
-              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-[#F4F1EA]/10 bg-[#0B0D10]">
-                <LiquidImageFrame
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-[#F4F1EA]/10 bg-[#07090F]">
+                <ParticlePortraitFrame
                   src={PROFILE.portraitUrl}
                   alt="Nimesh Surve portrait"
+                  ready={ready}
                   className="h-full w-full"
-                  imgClassName="object-cover object-top hover:scale-105"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B0D10] via-[#0B0D10]/45 to-transparent p-3.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0D10]/85 px-2.5 py-1 font-mono text-[9px] font-semibold tracking-[0.18em] text-[#D9A441]">
@@ -246,7 +246,7 @@ export function HeroSection({ ready }: HeroSectionProps) {
           onClick={() => scrollTo('about')}
           aria-label="Scroll to About section"
           data-cursor="EXPLORE"
-          className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#F4F1EA]/20 bg-[#14181F]/75 px-4 py-1.5 font-mono text-[10px] tracking-[0.2em] text-[#F4F1EA]/85 backdrop-blur-md transition hover:border-[#E85D2A]"
+          className="relative z-10 mt-8 flex items-center gap-2 self-center rounded-full border border-[#F4F1EA]/20 bg-[#14181F]/75 px-4 py-1.5 font-mono text-[10px] tracking-[0.2em] text-[#F4F1EA]/85 backdrop-blur-md transition hover:border-[#E85D2A] lg:absolute lg:bottom-5 lg:left-1/2 lg:mt-0 lg:-translate-x-1/2"
         >
           <span>SCROLL TO EXPLORE</span>
           <ArrowDown className="h-3.5 w-3.5 animate-bounce text-[#E85D2A]" />

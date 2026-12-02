@@ -53,7 +53,7 @@ export function ContactSection() {
                     </p>
                     <a
                       href={`mailto:${PROFILE.email}`}
-                      className="font-mono text-xs font-semibold text-[#111317] hover:underline sm:text-sm"
+                      className="break-all font-mono text-xs font-semibold text-[#111317] hover:underline sm:break-normal sm:text-sm"
                     >
                       {PROFILE.email}
                     </a>
