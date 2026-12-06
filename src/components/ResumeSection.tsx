@@ -22,7 +22,7 @@ export function ResumeSection() {
             <KineticText
               text="INTERACTIVE RESUME"
               accentWord="RESUME"
-              className="mt-2 font-display text-4xl font-extrabold leading-[0.94] tracking-tight text-[#111317] sm:text-6xl lg:text-7xl"
+              className="mt-2 font-display text-[clamp(1.6rem,7vw,4rem)] font-extrabold leading-[0.94] tracking-tight text-[#111317] sm:text-6xl lg:text-7xl"
             />
           </div>
 
@@ -89,7 +89,7 @@ export function ResumeSection() {
               <h3 className="font-display text-3xl font-extrabold tracking-tight text-[#111317]">
                 {PROFILE.name.toUpperCase()}
               </h3>
-              <span className="font-mono text-xs text-[#525866]">
+              <span className="break-all font-mono text-xs text-[#525866] sm:break-normal">
                 {PROFILE.location} · {PROFILE.phone} · {PROFILE.email}
               </span>
             </div>

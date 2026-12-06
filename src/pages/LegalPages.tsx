@@ -22,14 +22,6 @@ export function TermsPage() {
   return <LegalDocumentLayout doc={LEGAL_DOCUMENTS.terms} />;
 }
 
-export function CopyrightPage() {
-  return <LegalDocumentLayout doc={LEGAL_DOCUMENTS.copyright} />;
-}
-
-export function DisclaimerPage() {
-  return <LegalDocumentLayout doc={LEGAL_DOCUMENTS.disclaimer} />;
-}
-
 export function PermissionsPage() {
   const [selectedPurpose, setSelectedPurpose] = useState<string>(PERMISSION_PRESETS[0]);
 
@@ -45,17 +37,17 @@ export function PermissionsPage() {
           <div className="mb-5">
             <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.2em] text-[#E85D2A]">
               <FileCheck2 className="h-3.5 w-3.5" />
-              WRITTEN PERMISSION &amp; LEGAL REQUEST PORTAL
+              WRITTEN PERMISSION REQUEST PORTAL
             </span>
             <h2
               id="permission-request-heading"
               className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#111317] sm:text-3xl"
             >
-              REQUEST PERMISSION OR CLARIFICATION
+              SUBMIT PERMISSION REQUEST
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-[#525866] sm:text-sm">
-              Choose a quick category below to pre-select the request purpose, or pick directly in
-              the form. Messages submit securely through the Resend server contact system.
+              Select a category below or specify your intended project use in the form. Requests
+              deliver directly via the server email endpoint.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Permission categories">

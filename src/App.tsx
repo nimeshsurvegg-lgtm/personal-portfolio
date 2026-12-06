@@ -1,12 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { CursorParticleField } from './components/CursorParticleField';
-import { AdventureChoiceModal } from './components/AdventureChoiceModal';
 import { KineticMascotCursor } from './components/KineticMascotCursor';
 import { OpeningSequence } from './components/OpeningSequence';
+import { PortfolioTraveler } from './components/PortfolioTraveler';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
@@ -27,12 +27,6 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.TermsPage }))
 );
-const CopyrightPage = lazy(() =>
-  import('./pages/LegalPages').then((m) => ({ default: m.CopyrightPage }))
-);
-const DisclaimerPage = lazy(() =>
-  import('./pages/LegalPages').then((m) => ({ default: m.DisclaimerPage }))
-);
 const PermissionsPage = lazy(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.PermissionsPage }))
 );
@@ -42,27 +36,10 @@ function AppShell() {
   const isWorld = location.pathname === '/world';
   const isHomeRoute = location.pathname === '/';
   const [introDone, setIntroDone] = useState(false);
-  const [showAdventurePopup, setShowAdventurePopup] = useState(false);
 
   const handleIntroComplete = useCallback(() => {
     setIntroDone(true);
     window.setTimeout(() => ScrollTrigger.refresh(), 80);
-    try {
-      if (!sessionStorage.getItem('nimesh_adventure_prompt_seen')) {
-        window.setTimeout(() => setShowAdventurePopup(true), 260);
-      }
-    } catch {
-      window.setTimeout(() => setShowAdventurePopup(true), 260);
-    }
-  }, []);
-
-  const dismissAdventurePopup = useCallback(() => {
-    setShowAdventurePopup(false);
-    try {
-      sessionStorage.setItem('nimesh_adventure_prompt_seen', '1');
-    } catch {
-      // ignore storage unavailable
-    }
   }, []);
 
   useEffect(() => {
@@ -94,10 +71,8 @@ function AppShell() {
     <>
       {!isWorld && <CursorParticleField />}
       {!isWorld && <KineticMascotCursor />}
+      {!isWorld && <PortfolioTraveler />}
       {isHomeRoute && !introDone && <OpeningSequence onComplete={handleIntroComplete} />}
-      {isHomeRoute && introDone && (
-        <AdventureChoiceModal open={showAdventurePopup} onContinuePortfolio={dismissAdventurePopup} />
-      )}
       {!isWorld && <Navbar />}
       <Suspense
         fallback={
@@ -107,13 +82,13 @@ function AppShell() {
         }
       >
         <Routes>
-          <Route path="/" element={<HomePage ready={introDone && !showAdventurePopup} />} />
+          <Route path="/" element={<HomePage ready={introDone} />} />
           <Route path="/projects/:slug" element={<ProjectCaseStudyPage />} />
           <Route path="/world" element={<WorldPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
-          <Route path="/copyright" element={<CopyrightPage />} />
-          <Route path="/disclaimer" element={<DisclaimerPage />} />
+          <Route path="/copyright" element={<Navigate to="/terms" replace />} />
+          <Route path="/disclaimer" element={<Navigate to="/terms" replace />} />
           <Route path="/permissions" element={<PermissionsPage />} />
           <Route path="*" element={<HomePage ready={introDone} />} />
         </Routes>

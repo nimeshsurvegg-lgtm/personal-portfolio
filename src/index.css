@@ -96,7 +96,101 @@ html.kinetic-cursor-active * {
   .animate-marquee-slow {
     animation: none !important;
   }
+  .traveler-body,
+  .traveler-body * {
+    animation: none !important;
+  }
   html {
     scroll-behavior: auto !important;
   }
+}
+
+/* Portfolio Traveler Character Keyframes */
+@keyframes traveler-drone-bob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(12deg); }
+}
+
+@keyframes traveler-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes traveler-stride-a {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(28deg); }
+}
+
+@keyframes traveler-stride-b {
+  0%, 100% { transform: rotate(28deg); }
+  50% { transform: rotate(-28deg); }
+}
+
+@keyframes traveler-step-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes traveler-jump-arc {
+  0% { transform: translateY(0px) scaleY(0.92); }
+  35% { transform: translateY(-22px) scaleY(1.06); }
+  75% { transform: translateY(-8px) rotate(-6deg); }
+  100% { transform: translateY(0px) scaleY(1); }
+}
+
+@keyframes traveler-arm-wave {
+  0%, 100% { transform: rotate(-135deg); }
+  50% { transform: rotate(-168deg); }
+}
+
+@keyframes traveler-scarf-wave {
+  0%, 100% { transform: skewX(0deg); }
+  50% { transform: skewX(-14deg); }
+}
+
+.traveler-drone {
+  animation: traveler-drone-bob 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.traveler-idle .traveler-head,
+.traveler-idle .traveler-arm-front {
+  animation: traveler-breathe 2.6s ease-in-out infinite;
+}
+
+.traveler-walk svg {
+  animation: traveler-step-bob 0.32s ease-in-out infinite;
+}
+.traveler-walk .traveler-leg-front,
+.traveler-walk .traveler-arm-back {
+  animation: traveler-stride-a 0.36s ease-in-out infinite;
+}
+.traveler-walk .traveler-leg-back,
+.traveler-walk .traveler-arm-front {
+  animation: traveler-stride-b 0.36s ease-in-out infinite;
+}
+.traveler-walk .traveler-scarf,
+.traveler-sprint .traveler-scarf {
+  animation: traveler-scarf-wave 0.28s ease-in-out infinite;
+}
+
+.traveler-sprint svg {
+  animation: traveler-step-bob 0.18s ease-in-out infinite;
+}
+.traveler-sprint .traveler-leg-front,
+.traveler-sprint .traveler-arm-back {
+  animation: traveler-stride-a 0.2s ease-in-out infinite;
+}
+.traveler-sprint .traveler-leg-back,
+.traveler-sprint .traveler-arm-front {
+  animation: traveler-stride-b 0.2s ease-in-out infinite;
+}
+
+.traveler-jump svg {
+  animation: traveler-jump-arc 0.6s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.traveler-wave .traveler-arm-front {
+  animation: traveler-arm-wave 0.32s ease-in-out infinite;
 }

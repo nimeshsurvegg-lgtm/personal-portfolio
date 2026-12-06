@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { Award, Briefcase, Github, GraduationCap, Linkedin } from 'lucide-react';
+import { Award, Briefcase, Github, Linkedin } from 'lucide-react';
 import { PROFILE } from '../data/profile';
 import { KineticText } from './KineticText';
 import { LiquidImageFrame } from './LiquidImageFrame';
@@ -64,7 +64,7 @@ export function AboutSection() {
         <div className="about-reveal mb-14 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="font-mono text-xs font-semibold tracking-[0.24em] text-[#E85D2A]">
-              01 // THE PERSON BEHIND THE CODE
+              01 // ABOUT ME
             </span>
             <KineticText
               text={PROFILE.aboutHeadline}
@@ -73,7 +73,7 @@ export function AboutSection() {
             />
           </div>
           <p className="font-serif text-xl italic text-[#525866] sm:text-2xl">
-            Curiosity backed by shipping.
+            Curiosity backed by building.
           </p>
         </div>
 
@@ -100,32 +100,19 @@ export function AboutSection() {
               </div>
             </div>
 
-            {/* Verified Credential Pills */}
-            <div className="about-reveal mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
-              <div className="flex items-start gap-3 rounded-2xl border border-[#111317]/12 bg-[#E7E2D6]/55 p-4">
-                <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-[#E85D2A]" />
-                <div>
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#525866]">
-                    EDUCATION
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#111317]">
-                    B.Tech Computer Engineering · XIE Mumbai
-                  </p>
-                  <p className="font-mono text-xs text-[#2D6A4F]">2nd Year · CGPA 8.55</p>
-                </div>
-              </div>
-
+            {/* Concise Verified Snapshot Pills */}
+            <div className="about-reveal mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <div className="flex items-start gap-3 rounded-2xl border border-[#111317]/12 bg-[#E7E2D6]/55 p-4">
                 <Briefcase className="mt-0.5 h-5 w-5 shrink-0 text-[#E85D2A]" />
                 <div>
                   <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#525866]">
-                    EXPERIENCE
+                    CLIENT WORK
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-[#111317]">
-                    Freelance Web Developer (2023)
+                    Freelance Website Delivery (2023)
                   </p>
                   <p className="font-mono text-xs text-[#525866]">
-                    3 WordPress client websites delivered
+                    3 responsive WordPress business sites
                   </p>
                 </div>
               </div>
@@ -140,7 +127,7 @@ export function AboutSection() {
                     Pixxel 2.0 Hackathon — 9th Place (Tied)
                   </p>
                   <p className="font-mono text-xs text-[#525866]">
-                    Also built WriteUp Pro at Hackdevengers 1.0
+                    Alongside independent &amp; rapid-sprint builds
                   </p>
                 </div>
               </div>

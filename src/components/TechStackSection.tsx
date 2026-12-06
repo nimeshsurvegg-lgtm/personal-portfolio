@@ -52,17 +52,17 @@ export function TechStackSection() {
         <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <span className="font-mono text-xs font-semibold tracking-[0.24em] text-[#E85D2A]">
-              03 // INTERACTIVE SKILL ENGINE
+              03 // SKILLS &amp; TOOLKIT
             </span>
             <KineticText
-              text="GRAVITY SKILL LAB"
-              accentWord="LAB"
-              className="mt-2 font-display text-4xl font-extrabold leading-[0.94] tracking-tight text-[#111317] sm:text-6xl lg:text-7xl"
+              text="TECHNOLOGIES & ENGINEERING TOOLKIT"
+              accentWord="TOOLKIT"
+              className="mt-2 font-display text-[clamp(1.42rem,6.3vw,3.5rem)] font-extrabold leading-[0.94] tracking-tight text-[#111317] sm:text-5xl lg:text-6xl"
             />
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#525866]">
-            Drag, throw, magnetize, or shockwave my Resume-verified skills inside this live
-            physics arena—linked nodes reveal shared projects dynamically.
+            Technologies I&apos;ve explored and applied through academic work, independent projects
+            and practical development.
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export function TechStackSection() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#E85D2A]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  VERIFIED ON RESUME
+                  {activeTech.source.toUpperCase()}
                 </span>
 
                 <div className="flex items-center gap-1.5">

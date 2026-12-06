@@ -256,7 +256,7 @@ export function Navbar() {
               className="flex items-center justify-center gap-2 rounded-full border border-[#E85D2A]/50 bg-[#14181F] px-5 py-3.5 font-mono text-xs font-semibold tracking-[0.16em] text-[#D9A441]"
             >
               <Box className="h-4 w-4" />
-              3D VOXEL WORLD
+              3D UNIVERSE
             </Link>
             <a
               href={PROFILE.resumePdfUrl}

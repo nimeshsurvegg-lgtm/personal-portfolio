@@ -24,12 +24,12 @@ export function Footer() {
   };
 
   return (
-    <footer className="atelier-grid relative overflow-hidden rounded-t-[2.25rem] bg-[#0B0D10] px-5 pb-10 pt-16 text-[#F4F1EA] sm:px-8 sm:pt-20 lg:px-10">
+    <footer className="atelier-grid relative overflow-hidden rounded-t-[2.25rem] bg-[#0B0D10] px-5 pb-20 pt-16 text-[#F4F1EA] sm:px-8 sm:pt-20 lg:px-10">
       <div className="mx-auto max-w-7xl">
         {/* Interactive Wordmark Band */}
         <div className="border-b border-[#F4F1EA]/12 pb-12">
           <p className="mb-4 font-mono text-[11px] tracking-[0.22em] text-[#D9A441]">
-            NIMESH SURVE · B.TECH COMPUTER ENGINEERING · {PROFILE.location.toUpperCase()}
+            NIMESH SURVE · {PROFILE.location.toUpperCase()}
           </p>
           <InteractiveWordmark text="NIMESH SURVE" />
         </div>
@@ -38,8 +38,8 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 py-12 md:grid-cols-12">
           <div className="md:col-span-4">
             <p className="max-w-sm text-sm leading-relaxed text-[#F4F1EA]/70">
-              Second-year Computer Engineering student at Xavier Institute of Engineering, Mumbai.
-              Building full-stack products, AI-assisted platforms, and interactive 3D web software.
+              Engineering portfolio featuring full-stack builds, software case studies, interactive
+              tools, and Nimesh&apos;s Digital Universe in 3D.
             </p>
             <div className="mt-6 flex items-center gap-3">
               <a
@@ -169,18 +169,6 @@ export function Footer() {
             </span>
             <Link to="/terms" className="transition hover:text-[#E85D2A]">
               Terms of Use
-            </Link>
-            <span aria-hidden="true" className="text-[#F4F1EA]/25">
-              |
-            </span>
-            <Link to="/copyright" className="transition hover:text-[#E85D2A]">
-              Copyright
-            </Link>
-            <span aria-hidden="true" className="text-[#F4F1EA]/25">
-              |
-            </span>
-            <Link to="/disclaimer" className="transition hover:text-[#E85D2A]">
-              Disclaimer
             </Link>
             <span aria-hidden="true" className="text-[#F4F1EA]/25">
               |

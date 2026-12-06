@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PROFILE } from '../data/profile';
 import { createVoxelTextures, type VoxelTextureSet } from './textures';
 import {
   HIDDEN_DISCOVERIES,
@@ -34,7 +33,17 @@ export interface BuiltVoxelWorld {
   waterMesh: THREE.Mesh;
   waterfallMesh: THREE.Mesh;
   cloudGroup: THREE.Group;
-  animatedProps: { mesh: THREE.Object3D; speedY?: number; bobAmp?: number; baseY: number }[];
+  animatedProps: {
+    mesh: THREE.Object3D;
+    speedY?: number;
+    speedZ?: number;
+    bobAmp?: number;
+    orbitRadius?: number;
+    orbitSpeed?: number;
+    orbitCenterX?: number;
+    orbitCenterZ?: number;
+    baseY: number;
+  }[];
   windFoliage: { mesh: THREE.Object3D; phase: number; baseRotZ: number }[];
   portalDoors: PortalDoor[];
   tokenMeshes: Map<string, THREE.Mesh>;
@@ -55,129 +64,160 @@ export interface BuiltVoxelWorld {
   dispose: () => void;
 }
 
-interface VoxelBoxPlacement {
+type MaterialKey =
+  | 'grass'
+  | 'path'
+  | 'stone'
+  | 'wood'
+  | 'obsidian'
+  | 'terracotta'
+  | 'emeraldGlass'
+  | 'brass'
+  | 'leaves'
+  | 'server'
+  | 'neonEmber'
+  | 'neonCyan'
+  | 'parchment'
+  | 'lantern';
+
+interface VoxelTransform {
   x: number;
   y: number;
   z: number;
-  sx?: number;
-  sy?: number;
-  sz?: number;
+  sx: number;
+  sy: number;
+  sz: number;
 }
 
-function makeNameplateSprite(title: string, accent: string): THREE.Sprite {
+// 5x5 pixel bitmap glyphs for monumental 3D architectural lettering ("NIMESH")
+const LETTER_GLYPHS: Record<string, string[]> = {
+  N: ['10001', '11001', '10101', '10011', '10001'],
+  I: ['11111', '00100', '00100', '00100', '11111'],
+  M: ['10001', '11011', '10101', '10001', '10001'],
+  E: ['11111', '10000', '11110', '10000', '11111'],
+  S: ['01111', '10000', '01110', '00001', '11110'],
+  H: ['10001', '10001', '11111', '10001', '10001'],
+};
+
+function makeNameplateSprite(title: string, accent: string, subtitle?: string): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 112;
+  canvas.width = 560;
+  canvas.height = subtitle ? 132 : 108;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+  ctx.fillStyle = 'rgba(11, 13, 16, 0.92)';
   ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(8, 8, 496, 96, 22);
+  ctx.roundRect(8, 8, canvas.width - 16, canvas.height - 16, 22);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#F4F1EA';
-  ctx.font = 'bold 28px "Space Grotesk", system-ui, sans-serif';
+  ctx.font = 'bold 26px "Space Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title, 256, 56);
+  ctx.fillText(title, canvas.width / 2, subtitle ? 48 : canvas.height / 2);
+
+  if (subtitle) {
+    ctx.fillStyle = '#D9A441';
+    ctx.font = '600 17px monospace';
+    ctx.fillText(subtitle, canvas.width / 2, 90);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(7.4, 1.62, 1);
+  sprite.scale.set(7.8, subtitle ? 1.84 : 1.5, 1);
   return sprite;
 }
 
 function makeWelcomeSignTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 320;
+  canvas.width = 720;
+  canvas.height = 340;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#14181F';
-  ctx.fillRect(0, 0, 640, 320);
+  ctx.fillStyle = '#10141B';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.strokeStyle = '#E85D2A';
   ctx.lineWidth = 8;
-  ctx.strokeRect(12, 12, 616, 296);
+  ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
   ctx.fillStyle = '#D9A441';
-  ctx.font = '600 18px monospace';
+  ctx.font = 'bold 20px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('SPAWN KINGDOM // DIGITAL WORLD', 320, 60);
+  ctx.fillText("ORIGIN ISLAND // NIMESH'S DIGITAL UNIVERSE", 360, 66);
 
   ctx.fillStyle = '#F4F1EA';
-  ctx.font = 'bold 54px system-ui, sans-serif';
-  ctx.fillText('NIMESH SURVE', 320, 128);
+  ctx.font = 'bold 42px system-ui, sans-serif';
+  ctx.fillText('NIMESH SURVE', 360, 128);
 
   ctx.fillStyle = '#E85D2A';
-  ctx.font = '600 24px system-ui, sans-serif';
-  ctx.fillText('Welcome to my digital world.', 320, 184);
+  ctx.font = '600 22px system-ui, sans-serif';
+  ctx.fillText('Welcome to Nimesh’s Digital Universe', 360, 182);
 
   ctx.fillStyle = '#CBD5E1';
-  ctx.font = '16px monospace';
-  ctx.fillText('Computer Engineering Student | Developer | AI Enthusiast', 320, 232);
+  ctx.font = '17px system-ui, sans-serif';
+  ctx.fillText('Engineering City (N) · Skill Kingdom (E) · Journey Path (W)', 360, 234);
 
-  ctx.fillStyle = '#D9A441';
-  ctx.font = '16px monospace';
-  ctx.fillText('Walk through doors · Climb stairs · Press [E] to interact', 320, 278);
+  ctx.fillStyle = '#38BDF8';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText('[WASD] Explore · [E] Inspect · [M] Atlas Warp · [V] Camera', 360, 286);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function isOnRoad(x: number, z: number): boolean {
-  // Main North-South Avenue (Contact Portal -> MumbAIR -> Spawn -> Achievement Kingdom)
-  if (Math.abs(x) <= 2.2 && z >= -48 && z <= 31) return true;
-  // Project City East-West Boulevard (linking Aegis, MumbAIR, Ascendr, WriteUp Pro, Placement)
-  if (Math.abs(z + 22) <= 2.0 && Math.abs(x) <= 20) return true;
-  if (Math.abs(z + 6) <= 1.8 && Math.abs(x) <= 28) return true;
-  // South District Roads to Academic Campus & Skill Mountains
-  if (Math.abs(z - 16) <= 1.8 && Math.abs(x) <= 26) return true;
-  // Mountain Tunnel East-West corridor (x: 0..26 at z: 33) connecting Achievement Kingdom -> Future Frontier
-  if (Math.abs(z - 33) <= 1.8 && x >= -2 && x <= 26) return true;
-  // Connector from Future Frontier north up to Skill Mountains
-  if (Math.abs(x - 24) <= 1.8 && z >= 16 && z <= 36) return true;
-  // Connector from Campus west side up toward WriteUp Pro
-  if (Math.abs(x + 26) <= 1.8 && z >= -6 && z <= 18) return true;
-  // Spawn central plaza
-  if (Math.hypot(x, z) <= 6.2) return true;
-  return false;
-}
-
 function isRiver(x: number, z: number): boolean {
-  const riverZ = -14 + Math.sin(x * 0.14) * 1.4;
-  return Math.abs(z - riverZ) < 2.2 && Math.abs(x) < 48;
+  const riverZ = -14 + Math.sin(x * 0.13) * 1.4;
+  return Math.abs(z - riverZ) < 2.25 && Math.abs(x) < 49;
 }
 
 function isOnBridge(x: number, z: number): boolean {
-  const onCenterBridge = Math.abs(x) <= 2.5 && z >= -17 && z <= -11;
-  const onWestBridge = Math.abs(x + 26) <= 2.2 && z >= -17 && z <= -11;
+  const onCenterBridge = Math.abs(x) <= 2.6 && z >= -17 && z <= -11;
+  const onWestBridge = Math.abs(x + 24) <= 2.2 && z >= -17 && z <= -11;
   const onEastBridge = Math.abs(x - 24) <= 2.2 && z >= -17 && z <= -11;
   return onCenterBridge || onWestBridge || onEastBridge;
 }
 
-function getSkillMountainElevation(x: number, z: number): number {
-  if (x >= 19.5 && x <= 38 && z >= 10 && z <= 24) {
-    // Approach stairs on West edge
-    if (x < 21.5) return 0.35;
-    // Summit terrace on East edge (where disc-summit sits at 33.5, 2.2, 18)
-    if (x >= 32 && z >= 14.5 && z <= 21.5) return 2.0;
-    if (x >= 30.2 && z >= 14.5 && z <= 21.5) return 1.35;
-    return 0.7;
+function isOnRoad(x: number, z: number): boolean {
+  // Grand North-South Avenue (Contact Observatory -> MumbAIR -> Origin -> Southern Arch)
+  if (Math.abs(x) <= 2.2 && z >= -48 && z <= 32) return true;
+  // Project Islands Boulevards (z = -32 and z = -18)
+  if (Math.abs(z + 32) <= 2.0 && Math.abs(x) <= 20) return true;
+  if (Math.abs(z + 18) <= 2.0 && Math.abs(x) <= 25) return true;
+  // West connector down to Text-to-Handwritten (x=-28, z=-4) & Journey Path
+  if (Math.abs(x + 24) <= 1.9 && z >= -18 && z <= 18) return true;
+  if (Math.abs(z + 4) <= 1.8 && x >= -28 && x <= -2) return true;
+  // South District Boulevards (Journey Path <-> Origin <-> Skill Kingdom)
+  if (Math.abs(z - 16) <= 1.9 && x >= -24 && x <= 21) return true;
+  if (Math.abs(z - 30) <= 1.7 && x >= -16 && x <= 18) return true;
+  // MumbAIR water bridge plaza
+  if (Math.abs(x - 24) <= 1.8 && z >= -18 && z <= 16) return true;
+  return false;
+}
+
+function getSkillKingdomElevation(x: number, z: number): number {
+  if (x >= 20 && x <= 38 && z >= 8 && z <= 24) {
+    if (x < 22) return 0.45;
+    if (x >= 32.2 && z >= 13.5 && z <= 20.5) return 2.0;
+    if (x >= 30.2 && z >= 13.5 && z <= 20.5) return 1.38;
+    return 0.85;
   }
   return 0;
 }
 
 export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelWorld {
   const scene = new THREE.Scene();
-  const fogColor = new THREE.Color('#22324d');
+  const fogColor = new THREE.Color('#131d2f');
   scene.background = fogColor.clone();
-  scene.fog = new THREE.FogExp2(fogColor.getHex(), quality === 'low' ? 0.011 : 0.0075);
+  scene.fog = new THREE.FogExp2(fogColor.getHex(), quality === 'low' ? 0.01 : 0.0068);
 
   const textures = createVoxelTextures();
   const colliders: ColliderBox[] = [];
@@ -191,8 +231,8 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   const lanternLights: THREE.PointLight[] = [];
   const disposables: { dispose: () => void }[] = [];
 
-  // Lighting for Sunrise / Day / Sunset / Night cycle
-  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x2f3b2c, 0.95);
+  // Lighting setup for Day / Sunrise / Sunset / Night transitions
+  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1c2533, 1.0);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.55);
@@ -202,86 +242,101 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
     const mapSize = quality === 'high' ? 2048 : 1024;
     sunLight.shadow.mapSize.set(mapSize, mapSize);
     sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 145;
-    sunLight.shadow.camera.left = -60;
-    sunLight.shadow.camera.right = 60;
-    sunLight.shadow.camera.top = 60;
-    sunLight.shadow.camera.bottom = -60;
+    sunLight.shadow.camera.far = 155;
+    sunLight.shadow.camera.left = -62;
+    sunLight.shadow.camera.right = 62;
+    sunLight.shadow.camera.top = 62;
+    sunLight.shadow.camera.bottom = -62;
     sunLight.shadow.bias = -0.0008;
   }
   scene.add(sunLight);
 
-  // Night Sky Starfield
-  const starCount = quality === 'low' ? 120 : 280;
+  // Night Starfield
+  const starCount = quality === 'low' ? 160 : 360;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
     const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.42;
-    const r = 82;
+    const phi = Math.random() * Math.PI * 0.44;
+    const r = 92;
     starPos[i * 3] = Math.cos(theta) * Math.cos(phi) * r;
-    starPos[i * 3 + 1] = 18 + Math.sin(phi) * r;
+    starPos[i * 3 + 1] = 16 + Math.sin(phi) * r;
     starPos[i * 3 + 2] = Math.sin(theta) * Math.cos(phi) * r;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
     color: '#F4F1EA',
-    size: 0.45,
+    size: 0.48,
     transparent: true,
-    opacity: 0.15,
+    opacity: 0.35,
   });
   disposables.push(starGeo, starMat);
   const stars = new THREE.Points(starGeo, starMat);
   scene.add(stars);
 
-  // Materials
+  // Shared Materials Registry
   const makeMat = (map: THREE.CanvasTexture, opts: THREE.MeshStandardMaterialParameters = {}) => {
-    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.88, metalness: 0.08, ...opts });
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.84, metalness: 0.1, ...opts });
     disposables.push(m);
     return m;
   };
 
-  const grassMat = makeMat(textures.grass);
-  const pathMat = makeMat(textures.path);
-  const stoneMat = makeMat(textures.stone);
-  const woodMat = makeMat(textures.wood);
-  const obsidianMat = makeMat(textures.obsidian, { roughness: 0.55, metalness: 0.3 });
-  const terracottaMat = makeMat(textures.terracotta);
-  const emeraldMat = makeMat(textures.emeraldGlass, { roughness: 0.25, metalness: 0.2 });
-  const brassMat = makeMat(textures.brass, { roughness: 0.35, metalness: 0.65 });
-  const leavesMat = makeMat(textures.leaves);
-  const serverMat = makeMat(textures.server, {
-    emissive: new THREE.Color('#0f172a'),
-    emissiveIntensity: 0.4,
-  });
   const lanternMat = new THREE.MeshStandardMaterial({
-    color: '#ffd166',
-    emissive: '#ff8c42',
+    color: '#ffaa44',
+    emissive: '#e85d2a',
     emissiveIntensity: 1.5,
+    roughness: 0.3,
   });
   disposables.push(lanternMat);
 
+  const materials: Record<MaterialKey, THREE.MeshStandardMaterial> = {
+    grass: makeMat(textures.grass),
+    path: makeMat(textures.path, { roughness: 0.72 }),
+    stone: makeMat(textures.stone),
+    wood: makeMat(textures.wood),
+    obsidian: makeMat(textures.obsidian, { metalness: 0.32, roughness: 0.55 }),
+    terracotta: makeMat(textures.terracotta),
+    emeraldGlass: makeMat(textures.emeraldGlass, {
+      transparent: true,
+      opacity: 0.86,
+      metalness: 0.2,
+      roughness: 0.25,
+    }),
+    brass: makeMat(textures.brass, { metalness: 0.62, roughness: 0.32 }),
+    leaves: makeMat(textures.leaves),
+    server: makeMat(textures.server, { emissive: '#10243b', emissiveIntensity: 0.75 }),
+    neonEmber: makeMat(textures.neonEmber, {
+      emissive: '#e85d2a',
+      emissiveIntensity: 1.25,
+      roughness: 0.3,
+    }),
+    neonCyan: makeMat(textures.neonCyan, {
+      emissive: '#0284c7',
+      emissiveIntensity: 1.2,
+      roughness: 0.3,
+    }),
+    parchment: makeMat(textures.parchment, { roughness: 0.9 }),
+    lantern: lanternMat,
+  };
+
+  // True Instanced Voxel Batcher (1 InstancedMesh per MaterialKey = minimal draw calls!)
   const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
   disposables.push(unitBoxGeo);
 
-  // Batch pools for InstancedMesh performance
-  const pools = new Map<THREE.Material, VoxelBoxPlacement[]>();
-  const addBox = (
-    mat: THREE.Material,
+  const batches = new Map<MaterialKey, VoxelTransform[]>();
+  (Object.keys(materials) as MaterialKey[]).forEach((k) => batches.set(k, []));
+
+  const addVoxel = (
     x: number,
     y: number,
     z: number,
-    sx = 1,
-    sy = 1,
-    sz = 1,
+    sx: number,
+    sy: number,
+    sz: number,
+    matKey: MaterialKey,
     solid = false
   ) => {
-    let arr = pools.get(mat);
-    if (!arr) {
-      arr = [];
-      pools.set(mat, arr);
-    }
-    arr.push({ x, y, z, sx, sy, sz });
+    batches.get(matKey)!.push({ x, y, z, sx, sy, sz });
     if (solid) {
       colliders.push({
         minX: x - sx * 0.5,
@@ -293,727 +348,737 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
     }
   };
 
-  // Helper: Enterable Hollow Pavilion with animated portal door + glowing interior hologram
-  const addEnterablePavilion = ({
-    landmarkId,
-    centerX,
-    centerZ,
-    width,
-    depth,
-    height,
-    doorSide,
-    wallMat,
-    trimMat,
-    roofMat,
-    accentColor,
-    backDoor = false,
-  }: {
-    landmarkId: string;
-    centerX: number;
-    centerZ: number;
-    width: number;
-    depth: number;
-    height: number;
-    doorSide: 'north' | 'south' | 'east' | 'west';
-    wallMat: THREE.Material;
-    trimMat: THREE.Material;
-    roofMat: THREE.Material;
-    accentColor: string;
-    backDoor?: boolean;
-  }) => {
-    const t = 0.7; // wall thickness
-    const doorW = 2.6;
-    const hw = width * 0.5;
-    const hd = depth * 0.5;
-
-    // Floor plinth (walkable)
-    addBox(stoneMat, centerX, 0.15, centerZ, width + 1.2, 0.3, depth + 1.2, false);
-
-    // Side & Back walls with openings
-    const buildWallWithOptionalDoor = (
-      side: 'north' | 'south' | 'east' | 'west',
-      hasDoor: boolean
-    ) => {
-      if (side === 'north' || side === 'south') {
-        const z = side === 'north' ? centerZ - hd : centerZ + hd;
-        if (!hasDoor) {
-          addBox(wallMat, centerX, height * 0.5 + 0.3, z, width, height, t, true);
-        } else {
-          const wingW = (width - doorW) * 0.5;
-          addBox(wallMat, centerX - doorW * 0.5 - wingW * 0.5, height * 0.5 + 0.3, z, wingW, height, t, true);
-          addBox(wallMat, centerX + doorW * 0.5 + wingW * 0.5, height * 0.5 + 0.3, z, wingW, height, t, true);
-          // Lintel over doorway
-          addBox(trimMat, centerX, height - 0.3, z, doorW + 0.4, 1.2, t + 0.2, false);
-        }
-      } else {
-        const x = side === 'east' ? centerX + hw : centerX - hw;
-        if (!hasDoor) {
-          addBox(wallMat, x, height * 0.5 + 0.3, centerZ, t, height, depth, true);
-        } else {
-          const wingD = (depth - doorW) * 0.5;
-          addBox(wallMat, x, height * 0.5 + 0.3, centerZ - doorW * 0.5 - wingD * 0.5, t, height, wingD, true);
-          addBox(wallMat, x, height * 0.5 + 0.3, centerZ + doorW * 0.5 + wingD * 0.5, t, height, wingD, true);
-          addBox(trimMat, x, height - 0.3, centerZ, t + 0.2, 1.2, doorW + 0.4, false);
+  // Helper: Draw 3D Architectural Voxel Word ("NIMESH")
+  const buildVoxelWord = (
+    word: string,
+    centerX: number,
+    baseY: number,
+    z: number,
+    blockScale: number,
+    matKey: MaterialKey
+  ) => {
+    const charW = 5;
+    const gap = 1;
+    const totalCols = word.length * (charW + gap) - gap;
+    const startX = centerX - (totalCols * blockScale) * 0.5 + blockScale * 0.5;
+    for (let ci = 0; ci < word.length; ci++) {
+      const ch = word[ci].toUpperCase();
+      const rows = LETTER_GLYPHS[ch];
+      if (!rows) continue;
+      const charOriginX = startX + ci * (charW + gap) * blockScale;
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < rows[r].length; c++) {
+          if (rows[r][c] === '1') {
+            addVoxel(
+              charOriginX + c * blockScale,
+              baseY + (rows.length - 1 - r) * blockScale,
+              z,
+              blockScale * 0.96,
+              blockScale * 0.96,
+              blockScale * 0.96,
+              matKey,
+              false
+            );
+          }
         }
       }
-    };
+    }
+  };
 
-    const opposite: Record<typeof doorSide, typeof doorSide> = {
-      north: 'south',
-      south: 'north',
-      east: 'west',
-      west: 'east',
-    };
+  // ==============================================================
+  // 1. MULTI-ELEVATION BASE TERRAIN, WATER CANALS & AVENUES
+  // ==============================================================
+  const baseGroundMat = makeMat(textures.grass);
+  const groundPlane = new THREE.Mesh(new THREE.BoxGeometry(108, 1.5, 114), baseGroundMat);
+  groundPlane.position.set(0, -0.75, -4);
+  groundPlane.receiveShadow = true;
+  scene.add(groundPlane);
+  disposables.push(groundPlane.geometry);
 
-    (['north', 'south', 'east', 'west'] as const).forEach((side) => {
-      const hasDoor = side === doorSide || (backDoor && side === opposite[doorSide]);
-      buildWallWithOptionalDoor(side, hasDoor);
+  // Subtle dark rim retaining cliffs around perimeter of universe island
+  addVoxel(0, -1.6, -61, 110, 2.2, 2, 'obsidian', false);
+  addVoxel(0, -1.6, 53, 110, 2.2, 2, 'obsidian', false);
+  addVoxel(-54, -1.6, -4, 2, 2.2, 114, 'obsidian', false);
+  addVoxel(54, -1.6, -4, 2, 2.2, 114, 'obsidian', false);
+
+  // Illuminated Avenue Grid & Trim
+  for (let z = -48; z <= 32; z += 2) {
+    addVoxel(0, 0.06, z, 4.4, 0.12, 2, 'path');
+    if (z % 4 === 0 && Math.abs(z + 14) > 3) {
+      addVoxel(0, 0.13, z, 0.25, 0.04, 1.2, 'neonCyan');
+    }
+  }
+  for (let x = -22; x <= 22; x += 2) {
+    addVoxel(x, 0.06, -32, 2, 0.12, 4.0, 'path');
+    addVoxel(x, 0.06, -18, 2, 0.12, 4.0, 'path');
+    if (Math.abs(x) > 4 && x % 4 === 0) {
+      addVoxel(x, 0.13, -32, 1.2, 0.04, 0.22, 'neonEmber');
+      addVoxel(x, 0.13, -18, 1.2, 0.04, 0.22, 'neonCyan');
+    }
+  }
+  for (let x = -28; x <= 0; x += 2) {
+    addVoxel(x, 0.06, -4, 2, 0.12, 3.6, 'path');
+  }
+  for (let x = -24; x <= 22; x += 2) {
+    addVoxel(x, 0.06, 16, 2, 0.12, 3.8, 'path');
+  }
+  for (let x = -16; x <= 18; x += 2) {
+    addVoxel(x, 0.06, 30, 2, 0.12, 3.4, 'path');
+  }
+  for (let z = -18; z <= 18; z += 2) {
+    addVoxel(-24, 0.06, z, 3.8, 0.12, 2, 'path');
+    addVoxel(24, 0.06, z, 3.8, 0.12, 2, 'path');
+  }
+
+  // Animated Water River Channel
+  const waterMat = makeMat(textures.water, {
+    transparent: true,
+    opacity: 0.85,
+    roughness: 0.18,
+    metalness: 0.22,
+  });
+  const riverGeo = new THREE.BoxGeometry(98, 0.36, 4.6);
+  const waterMesh = new THREE.Mesh(riverGeo, waterMat);
+  waterMesh.position.set(0, -0.22, -14);
+  waterMesh.receiveShadow = true;
+  scene.add(waterMesh);
+  disposables.push(riverGeo);
+
+  // Ornamental Water Pond around Southern Journey Arch
+  const pondGeo = new THREE.BoxGeometry(10, 0.24, 8);
+  const pondMesh = new THREE.Mesh(pondGeo, waterMat);
+  pondMesh.position.set(-14, -0.14, 28);
+  scene.add(pondMesh);
+  disposables.push(pondGeo);
+
+  // Cascading Waterfall & Secret Grotto Behind Water Curtain (-12, -14)
+  addVoxel(-12, 3.5, -17.5, 6.2, 7.6, 3.2, 'stone', true);
+  addVoxel(-12, 7.5, -17.5, 7.2, 0.9, 4.0, 'grass', false);
+  addVoxel(-15, 3.2, -14.8, 1.4, 6.4, 2.2, 'stone', true);
+  addVoxel(-9, 3.2, -14.8, 1.4, 6.4, 2.2, 'stone', true);
+
+  const waterfallGeo = new THREE.BoxGeometry(4.2, 7.4, 0.55);
+  const waterfallMesh = new THREE.Mesh(waterfallGeo, waterMat);
+  waterfallMesh.position.set(-12, 3.6, -15.4);
+  scene.add(waterfallMesh);
+  disposables.push(waterfallGeo);
+
+  // 3 Stepped Bridges over River (Center, West -> WriteUp Pro, East -> Agentic Placement)
+  const buildBridge = (bx: number, width: number) => {
+    addVoxel(bx, 0.42, -14, width, 0.26, 6.6, 'wood', false);
+    addVoxel(bx - width * 0.5 + 0.2, 1.05, -14, 0.32, 0.9, 6.4, 'obsidian', true);
+    addVoxel(bx + width * 0.5 - 0.2, 1.05, -14, 0.32, 0.9, 6.4, 'obsidian', true);
+    addVoxel(bx - width * 0.5 + 0.2, 1.58, -11.2, 0.42, 0.36, 0.42, 'lantern', false);
+    addVoxel(bx + width * 0.5 - 0.2, 1.58, -11.2, 0.42, 0.36, 0.42, 'lantern', false);
+    addVoxel(bx - width * 0.5 + 0.2, 1.58, -16.8, 0.42, 0.36, 0.42, 'lantern', false);
+    addVoxel(bx + width * 0.5 - 0.2, 1.58, -16.8, 0.42, 0.36, 0.42, 'lantern', false);
+  };
+  buildBridge(0, 5.2);
+  buildBridge(-24, 4.4);
+  buildBridge(24, 4.4);
+
+  // ==============================================================
+  // 2. ORIGIN — CENTRAL SPAWN ISLAND & "NIMESH" ARCHITECTURAL ARCH
+  // ==============================================================
+  // Stepped obsidian/brass plaza
+  addVoxel(0, 0.26, 0, 14.5, 0.52, 14.5, 'obsidian', false);
+  addVoxel(0, 0.52, 0, 11.4, 0.14, 11.4, 'brass', false);
+  addVoxel(0, 0.58, 0, 9.8, 0.12, 9.8, 'obsidian', false);
+
+  // Four corner beacon pillars with glowing tops
+  const plazaCorners: [number, number][] = [
+    [-5.4, -5.4],
+    [5.4, -5.4],
+    [-5.4, 5.4],
+    [5.4, 5.4],
+  ];
+  plazaCorners.forEach(([px, pz]) => {
+    addVoxel(px, 2.2, pz, 1.0, 3.6, 1.0, 'obsidian', true);
+    addVoxel(px, 4.2, pz, 1.2, 0.4, 1.2, 'brass', false);
+    addVoxel(px, 4.75, pz, 0.72, 0.72, 0.72, 'neonEmber', false);
+  });
+
+  // Grand Northern Spawn Gate Framing "NIMESH" Voxel Monument
+  addVoxel(-7.2, 4.0, -6.2, 1.4, 7.6, 1.4, 'obsidian', true);
+  addVoxel(7.2, 4.0, -6.2, 1.4, 7.6, 1.4, 'obsidian', true);
+  addVoxel(0, 7.9, -6.2, 16.0, 0.9, 1.5, 'obsidian', false);
+  addVoxel(0, 8.45, -6.2, 15.6, 0.28, 1.2, 'brass', false);
+
+  // Sculpted 3D Voxel Letters: "NIMESH" crowning the Grand Archway
+  buildVoxelWord('NIMESH', 0, 8.95, -6.2, 0.42, 'neonEmber');
+
+  // Welcome Monolith Signboard on South Plaza Side
+  addVoxel(0, 2.1, -3.2, 4.6, 2.5, 0.45, 'obsidian', true);
+  const welcomeSignMat = new THREE.MeshBasicMaterial({ map: makeWelcomeSignTexture() });
+  disposables.push(welcomeSignMat);
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), welcomeSignMat);
+  signFace.position.set(0, 2.15, -2.96);
+  scene.add(signFace);
+  disposables.push(signFace.geometry);
+
+  // Central Rotating Gyroscope Core hovering in Origin Plaza
+  const coreGroup = new THREE.Group();
+  coreGroup.position.set(0, 3.8, 0.6);
+  const coreDiamond = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.75, 0),
+    materials.neonEmber
+  );
+  const coreRingOuter = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.08, 8, 28), materials.brass);
+  const coreRingInner = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.06, 8, 24), materials.neonCyan);
+  coreRingInner.rotation.x = Math.PI * 0.4;
+  coreGroup.add(coreDiamond, coreRingOuter, coreRingInner);
+  scene.add(coreGroup);
+  disposables.push(coreDiamond.geometry, coreRingOuter.geometry, coreRingInner.geometry);
+  animatedProps.push({ mesh: coreGroup, speedY: 1.15, bobAmp: 0.28, baseY: 3.8 });
+
+  // ==============================================================
+  // 3. ENGINEERING CITY SKYLINE, SKYBRIDGES & 6 PROJECT ISLANDS
+  // ==============================================================
+  // Flanking Skyline Skyscrapers framing Engineering City Boulevard
+  const skylineTowers: [number, number, number, number, MaterialKey][] = [
+    [-11, -24, 4.2, 14, 'server'],
+    [11, -24, 4.2, 15, 'server'],
+    [-10, -40, 4.5, 17, 'obsidian'],
+    [10, -40, 4.5, 16, 'obsidian'],
+    [-33, -24, 4.0, 12, 'server'],
+    [33, -24, 4.0, 13, 'server'],
+  ];
+  skylineTowers.forEach(([tx, tz, tw, th, mat], idx) => {
+    addVoxel(tx, th * 0.5, tz, tw, th, tw, mat, true);
+    addVoxel(tx, th + 0.35, tz, tw + 0.5, 0.5, tw + 0.5, 'brass', false);
+    addVoxel(
+      tx,
+      th + 1.6,
+      tz,
+      0.35,
+      2.2,
+      0.35,
+      idx % 2 === 0 ? 'neonCyan' : 'neonEmber',
+      false
+    );
+  });
+
+  // Overhead Illuminated Skybridges Spanning Across Boulevard
+  addVoxel(0, 9.5, -24, 18.0, 0.75, 2.4, 'obsidian', false);
+  addVoxel(0, 10.0, -24, 17.6, 0.22, 0.4, 'neonCyan', false);
+  addVoxel(0, 10.8, -40, 16.0, 0.75, 2.4, 'obsidian', false);
+  addVoxel(0, 11.3, -40, 15.6, 0.22, 0.4, 'neonEmber', false);
+
+  // Animated Holographic Drones patrolling Engineering City sky
+  const droneColors: MaterialKey[] = ['neonCyan', 'neonEmber', 'brass'];
+  for (let d = 0; d < 3; d++) {
+    const drone = new THREE.Group();
+    const dBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), materials.obsidian);
+    const dCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), materials[droneColors[d]]);
+    dCore.position.y = -0.35;
+    drone.add(dBody, dCore);
+    drone.position.set(0, 13 + d * 1.4, -26);
+    scene.add(drone);
+    disposables.push(dBody.geometry, dCore.geometry);
+    animatedProps.push({
+      mesh: drone,
+      speedY: 2.0,
+      bobAmp: 0.45,
+      baseY: 13 + d * 1.4,
+      orbitRadius: 12 + d * 5,
+      orbitSpeed: 0.35 + d * 0.12,
+      orbitCenterX: 0,
+      orbitCenterZ: -26,
     });
+  }
 
-    // Roof overhang (high enough above camera inside)
-    addBox(roofMat, centerX, height + 0.65, centerZ, width + 1.0, 0.7, depth + 1.0, false);
+  // Helper to build enterable themed Project Pavilions with doorway + sliding portal + crystal
+  const buildProjectPavilion = (
+    landmarkId: string,
+    px: number,
+    pz: number,
+    accentKey: MaterialKey,
+    roofStyle: 'library' | 'dome' | 'academy' | 'vault' | 'observatory' | 'pen'
+  ) => {
+    const w = 7.4;
+    const h = 5.0;
+    // Floor platform
+    addVoxel(px, 0.18, pz, w + 2.0, 0.36, w + 2.0, 'obsidian', false);
+    addVoxel(px, 0.37, pz, w + 1.4, 0.08, w + 1.4, accentKey, false);
 
-    // Animated sliding portal door leaf on primary entrance
-    const doorGeo =
-      doorSide === 'north' || doorSide === 'south'
-        ? new THREE.BoxGeometry(doorW - 0.15, 2.8, 0.25)
-        : new THREE.BoxGeometry(0.25, 2.8, doorW - 0.15);
-    const doorMat = new THREE.MeshStandardMaterial({
-      color: accentColor,
-      emissive: accentColor,
-      emissiveIntensity: 0.4,
-      transparent: true,
-      opacity: 0.68,
-    });
-    disposables.push(doorGeo, doorMat);
-    const doorMesh = new THREE.Mesh(doorGeo, doorMat);
-    const doorX =
-      doorSide === 'east' ? centerX + hw : doorSide === 'west' ? centerX - hw : centerX;
-    const doorZ =
-      doorSide === 'south' ? centerZ + hd : doorSide === 'north' ? centerZ - hd : centerZ;
-    doorMesh.position.set(doorX, 1.75, doorZ);
+    // Three enclosed walls (Back + Left + Right) + Open Front Frame with Portal Door
+    addVoxel(px, h * 0.5 + 0.3, pz - w * 0.5, w, h, 0.7, 'obsidian', true);
+    addVoxel(px - w * 0.5, h * 0.5 + 0.3, pz, 0.7, h, w, 'server', true);
+    addVoxel(px + w * 0.5, h * 0.5 + 0.3, pz, 0.7, h, w, 'server', true);
+
+    // Front Entry Frame Pillars (leaving central 2.8-unit wide walkthrough opening)
+    addVoxel(px - 2.6, h * 0.5 + 0.3, pz + w * 0.5, 2.2, h, 0.7, 'obsidian', true);
+    addVoxel(px + 2.6, h * 0.5 + 0.3, pz + w * 0.5, 2.2, h, 0.7, 'obsidian', true);
+    addVoxel(px, h - 0.3, pz + w * 0.5, 3.0, 1.3, 0.7, accentKey, false);
+
+    // Animated Sliding Portal Door
+    const doorGeo = new THREE.BoxGeometry(2.6, 3.3, 0.24);
+    const doorMesh = new THREE.Mesh(doorGeo, materials.emeraldGlass);
+    doorMesh.position.set(px, 2.0, pz + w * 0.5);
     scene.add(doorMesh);
+    disposables.push(doorGeo);
     portalDoors.push({
       landmarkId,
-      x: doorX,
-      z: doorZ,
-      closedY: 1.75,
-      openY: 4.15,
+      x: px,
+      z: pz + w * 0.5,
+      closedY: 2.0,
+      openY: 5.0,
       mesh: doorMesh,
       progress: 0,
     });
 
-    // Glowing Interior Hologram Showcase Core (non-blocking center pedestal or side pedestal if backDoor)
-    const coreZ = backDoor ? centerZ + 1.6 : centerZ;
-    const coreX = backDoor ? centerX - 1.8 : centerX;
-    const coreGeo = new THREE.OctahedronGeometry(0.55, 0);
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: accentColor,
-      emissive: accentColor,
-      emissiveIntensity: 0.9,
-      wireframe: true,
-    });
-    disposables.push(coreGeo, coreMat);
-    const core = new THREE.Mesh(coreGeo, coreMat);
-    core.position.set(coreX, 1.9, coreZ);
-    scene.add(core);
-    animatedProps.push({ mesh: core, speedY: 1.4, bobAmp: 0.2, baseY: 1.9 });
+    // Distinctive Signature Roof Sculpture per Project
+    if (roofStyle === 'library') {
+      // WriteUp Pro: Classical stepped cornice + vertical glowing tome columns
+      addVoxel(px, h + 0.7, pz, w + 1.2, 0.8, w + 1.2, 'parchment', false);
+      addVoxel(px - 2.4, h + 1.9, pz - 1.5, 0.8, 1.6, 1.2, 'terracotta', false);
+      addVoxel(px, h + 2.1, pz - 1.5, 0.8, 2.0, 1.2, 'brass', false);
+      addVoxel(px + 2.4, h + 1.8, pz - 1.5, 0.8, 1.4, 1.2, 'neonEmber', false);
+    } else if (roofStyle === 'dome') {
+      // Aegis Sustainable Enviro: Emerald Eco Dome + Hanging Greenery
+      addVoxel(px, h + 0.7, pz, w + 0.8, 0.7, w + 0.8, 'grass', false);
+      addVoxel(px, h + 1.5, pz, 5.4, 1.1, 5.4, 'emeraldGlass', false);
+      addVoxel(px, h + 2.5, pz, 3.2, 0.9, 3.2, 'emeraldGlass', false);
+    } else if (roofStyle === 'academy') {
+      // Ascendr.AI: Stepped Golden Career Spire
+      addVoxel(px, h + 0.7, pz, w + 0.8, 0.7, w + 0.8, 'obsidian', false);
+      addVoxel(px, h + 1.6, pz, 4.6, 1.2, 4.6, 'brass', false);
+      addVoxel(px, h + 3.2, pz, 1.2, 2.2, 1.2, 'neonCyan', false);
+    } else if (roofStyle === 'vault') {
+      // Agentic Placement: Fortified Crown + 3 Verification Pillars
+      addVoxel(px, h + 0.7, pz, w + 1.0, 0.8, w + 1.0, 'obsidian', false);
+      addVoxel(px - 2.2, h + 1.8, pz, 0.9, 1.5, 0.9, 'parchment', false);
+      addVoxel(px, h + 2.2, pz, 0.9, 2.3, 0.9, 'brass', false);
+      addVoxel(px + 2.2, h + 2.6, pz, 0.9, 3.0, 0.9, 'neonEmber', false);
+    } else if (roofStyle === 'observatory') {
+      // MumbAIR: Dual Sea-Link Towers + Weather Telemetry Mast
+      addVoxel(px - 2.6, h + 2.1, pz, 0.9, 3.4, 0.9, 'parchment', false);
+      addVoxel(px + 2.6, h + 2.1, pz, 0.9, 3.4, 0.9, 'parchment', false);
+      addVoxel(px, h + 2.6, pz, 6.2, 0.32, 0.5, 'neonCyan', false);
+      addVoxel(px, h + 0.7, pz, w + 0.8, 0.6, w + 0.8, 'obsidian', false);
+    } else if (roofStyle === 'pen') {
+      // Text to Handwritten: Warm terracotta roof + giant voxel angled Fountain Pen
+      addVoxel(px, h + 0.65, pz, w + 0.9, 0.6, w + 0.9, 'parchment', false);
+      addVoxel(px - 1.2, h + 2.3, pz, 1.1, 2.6, 1.1, 'terracotta', false);
+      addVoxel(px - 1.2, h + 4.1, pz, 0.65, 1.1, 0.65, 'brass', false);
+    }
+
+    // Rotating Showcase Artifact inside Pavilion Center
+    const artifact = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.68, 0),
+      materials[accentKey]
+    );
+    artifact.position.set(px, 2.0, pz);
+    scene.add(artifact);
+    disposables.push(artifact.geometry);
+    animatedProps.push({ mesh: artifact, speedY: 1.4, bobAmp: 0.25, baseY: 2.0 });
   };
 
-  // =========================================================
-  // 1. BASE VOXEL TERRAIN, ROADS, RIVER & BRIDGES
-  // =========================================================
-  addBox(grassMat, 0, -1, 0, 118, 2, 118, false);
+  buildProjectPavilion('proj-writeuppro', -24, -18, 'neonEmber', 'library');
+  buildProjectPavilion('proj-aegis', -18, -32, 'emeraldGlass', 'dome');
+  buildProjectPavilion('proj-ascendr', 18, -32, 'brass', 'academy');
+  buildProjectPavilion('proj-placement', 24, -18, 'neonEmber', 'vault');
+  buildProjectPavilion('proj-mumbair', 0, -28, 'neonCyan', 'observatory');
+  buildProjectPavilion('proj-handwritten', -28, -4, 'terracotta', 'pen');
 
-  for (let x = -54; x <= 54; x += 2) {
-    for (let z = -54; z <= 54; z += 2) {
-      if (isOnBridge(x, z)) continue;
-      if (isOnRoad(x, z)) {
-        addBox(pathMat, x, 0.04, z, 2, 0.14, 2, false);
-      } else if (Math.abs(x) > 49 || Math.abs(z) > 49) {
-        const h = 2.0 + ((Math.abs(x * 7 + z * 13) % 5) * 0.9);
-        addBox(grassMat, x, h * 0.5, z, 2, h, 2, true);
-      }
-    }
-  }
+  // Extra animated Aegis Planet Orb above Eco-Sanctuary
+  const aegisGlobe = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), materials.emeraldGlass);
+  aegisGlobe.position.set(-18, 9.2, -32);
+  scene.add(aegisGlobe);
+  disposables.push(aegisGlobe.geometry);
+  animatedProps.push({ mesh: aegisGlobe, speedY: 0.7, bobAmp: 0.2, baseY: 9.2 });
 
-  // Wooden Bridges over the river
-  [-26, 0, 24].forEach((bx) => {
-    addBox(woodMat, bx, 0.35, -14, 4.4, 0.3, 7, false);
-    addBox(woodMat, bx - 2.0, 0.9, -14, 0.3, 0.8, 7, true);
-    addBox(woodMat, bx + 2.0, 0.9, -14, 0.3, 0.8, 7, true);
-  });
+  // ==============================================================
+  // 4. SKILL KINGDOM (East Terraces & 5 Category Citadels)
+  // ==============================================================
+  // Terraced Elevation Plateau & Stairs (`getSkillKingdomElevation`)
+  addVoxel(28.5, 0.22, 16, 16.5, 0.45, 16.0, 'stone', false);
+  addVoxel(29.8, 0.62, 16, 14.0, 0.45, 15.0, 'obsidian', false);
+  addVoxel(31.2, 1.12, 17, 3.8, 0.55, 7.0, 'stone', false);
+  addVoxel(34.2, 1.68, 17, 4.4, 0.64, 7.0, 'obsidian', false);
 
-  // Animated Water Stream
-  const waterGeo = new THREE.PlaneGeometry(100, 7.2, 1, 1);
-  waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new THREE.MeshStandardMaterial({
-    map: textures.water,
-    transparent: true,
-    opacity: 0.84,
-    roughness: 0.18,
-    metalness: 0.18,
-  });
-  disposables.push(waterGeo, waterMat);
-  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-  waterMesh.position.set(0, -0.05, -14);
-  waterMesh.receiveShadow = true;
-  scene.add(waterMesh);
+  // Approach Steps from West (x=20..22)
+  addVoxel(21.0, 0.22, 16, 2.0, 0.45, 5.2, 'path', false);
 
-  // Scenic Waterfall Cliff + Cascade behind (-12, -14) [Hidden Discovery Grotto]
-  addBox(stoneMat, -12, 3.8, -17.6, 6.2, 7.6, 2.4, true);
-  addBox(grassMat, -12, 7.9, -17.6, 6.6, 0.8, 2.8, false);
-  addBox(stoneMat, -15.2, 2.2, -16.2, 1.6, 4.4, 2.0, true);
-  addBox(stoneMat, -8.8, 2.2, -16.2, 1.6, 4.4, 2.0, true);
+  // Central Terminal Pedestal in Skill Kingdom
+  addVoxel(28, 1.5, 16, 1.4, 1.3, 1.4, 'brass', true);
+  const skillCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), materials.neonEmber);
+  skillCrystal.position.set(28, 2.9, 16);
+  scene.add(skillCrystal);
+  disposables.push(skillCrystal.geometry);
+  animatedProps.push({ mesh: skillCrystal, speedY: 1.6, bobAmp: 0.22, baseY: 2.9 });
 
-  const waterfallGeo = new THREE.PlaneGeometry(4.2, 7.4);
-  const waterfallMat = new THREE.MeshBasicMaterial({
-    map: textures.water,
-    transparent: true,
-    opacity: 0.72,
-    side: THREE.DoubleSide,
-  });
-  disposables.push(waterfallGeo, waterfallMat);
-  const waterfallMesh = new THREE.Mesh(waterfallGeo, waterfallMat);
-  waterfallMesh.position.set(-12, 3.6, -15.9);
-  scene.add(waterfallMesh);
-
-  // Wind-Swaying Trees & Vegetation Groups
-  const treeCoords: [number, number][] = [
-    [-11, 8], [-12, -2], [11, 8], [12, -2],
-    [-38, -18], [-38, 6], [38, -18], [38, 6],
-    [-38, 28], [-14, 34], [38, 28],
-    [-10, -40], [10, -40], [-36, -34], [36, -34],
+  // 5 Distinct Buildings representing the 5 Skill Categories
+  const skillTowers: [string, number, number, MaterialKey][] = [
+    ['PROGRAMMING', 24.5, 11.0, 'neonEmber'],
+    ['FRONTEND', 24.5, 21.0, 'neonCyan'],
+    ['BACKEND', 31.0, 10.5, 'brass'],
+    ['DATABASES', 35.0, 16.0, 'server'],
+    ['INTERACTIVE', 31.0, 22.0, 'emeraldGlass'],
   ];
-  treeCoords.forEach(([tx, tz], i) => {
-    const trunkH = 3 + (i % 2);
-    addBox(woodMat, tx, trunkH * 0.5, tz, 1, trunkH, 1, true);
-
-    const canopyGroup = new THREE.Group();
-    canopyGroup.position.set(tx, trunkH, tz);
-    const c1 = new THREE.Mesh(unitBoxGeo, leavesMat);
-    c1.position.set(0, 1.0, 0);
-    c1.scale.set(3.2, 2.2, 3.2);
-    const c2 = new THREE.Mesh(unitBoxGeo, leavesMat);
-    c2.position.set(0, 2.4, 0);
-    c2.scale.set(2.0, 1.4, 2.0);
-    c1.castShadow = quality !== 'low';
-    c2.castShadow = quality !== 'low';
-    canopyGroup.add(c1, c2);
-    scene.add(canopyGroup);
-    windFoliage.push({ mesh: canopyGroup, phase: i * 0.85, baseRotZ: 0 });
+  skillTowers.forEach(([label, sx, sz, key], idx) => {
+    const baseY = getSkillKingdomElevation(sx, sz);
+    const towerH = 3.2 + (idx % 3) * 0.7;
+    addVoxel(sx, baseY + towerH * 0.5, sz, 2.6, towerH, 2.6, 'obsidian', true);
+    addVoxel(sx, baseY + towerH + 0.3, sz, 2.9, 0.4, 2.9, key, false);
+    const lbl = makeNameplateSprite(label, '#D9A441');
+    lbl.scale.set(4.5, 0.9, 1);
+    lbl.position.set(sx, baseY + towerH + 1.3, sz);
+    scene.add(lbl);
+    disposables.push(lbl.material);
   });
 
-  // Warm Street Lanterns along paths
+  // ==============================================================
+  // 5. JOURNEY PATH & LANDSCAPE MILESTONES (West to South Trail)
+  // ==============================================================
+  addVoxel(-24, 0.2, 18, 11.5, 0.4, 11.0, 'stone', false);
+  addVoxel(-24, 0.42, 18, 8.8, 0.08, 8.8, 'brass', false);
+
+  // 3 Stepped Milestone Arches (SSC -> HSC -> B.Tech XIE)
+  const journeyPillars: [number, number, string, number][] = [
+    [-28, 14, 'parchment', 3.4],
+    [-28, 18, 'brass', 4.2],
+    [-28, 22, 'neonEmber', 5.0],
+  ];
+  journeyPillars.forEach(([jx, jz, key, jh]) => {
+    addVoxel(jx, jh * 0.5 + 0.4, jz, 1.3, jh, 1.3, 'obsidian', true);
+    addVoxel(jx, jh + 0.7, jz, 1.5, 0.45, 1.5, key as MaterialKey, false);
+  });
+
+  // Central Milestone Crest over Journey Path
+  addVoxel(-24, 2.6, 22.8, 6.4, 3.6, 0.9, 'obsidian', true);
+  addVoxel(-24, 4.6, 22.8, 6.8, 0.45, 1.1, 'brass', false);
+
+  // Southern Archway Sanctuary (disc-skyisland)
+  addVoxel(0, 0.18, 30, 8.5, 0.36, 7.5, 'stone', false);
+  addVoxel(-3.4, 2.4, 30, 1.1, 4.2, 1.1, 'obsidian', true);
+  addVoxel(3.4, 2.4, 30, 1.1, 4.2, 1.1, 'obsidian', true);
+  addVoxel(0, 4.8, 30, 8.2, 0.7, 1.2, 'brass', false);
+
+  // ==============================================================
+  // 6. CONTACT OBSERVATORY (Northern Apex Skybridge & Tower)
+  // ==============================================================
+  // Stepped Skyward Ramps (z=-41..-44) & Elevated Observatory Citadel (z=-48)
+  addVoxel(0, 0.26, -41.5, 4.8, 0.36, 2.0, 'path', false);
+  addVoxel(0, 0.54, -43.2, 5.2, 0.44, 2.0, 'stone', false);
+  addVoxel(0, 0.42, -48, 12.0, 0.84, 11.0, 'obsidian', false);
+  addVoxel(0, 0.86, -48, 9.6, 0.08, 8.6, 'neonCyan', false);
+
+  // Back Sanctuary Dome Pillars + Radar Spire
+  addVoxel(-4.2, 3.2, -52.2, 1.2, 5.0, 1.2, 'obsidian', true);
+  addVoxel(4.2, 3.2, -52.2, 1.2, 5.0, 1.2, 'obsidian', true);
+  addVoxel(0, 4.5, -52.2, 9.6, 1.2, 1.4, 'server', false);
+  addVoxel(0, 6.8, -52.2, 2.4, 3.6, 2.0, 'obsidian', false);
+
+  // Spinning Observatory Radar Array + Tall Skyward Signal Beam
+  const radarDish = new THREE.Group();
+  radarDish.position.set(0, 9.2, -52.2);
+  const dishRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.14, 8, 24), materials.brass);
+  const dishCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), materials.neonCyan);
+  radarDish.add(dishRing, dishCore);
+  scene.add(radarDish);
+  disposables.push(dishRing.geometry, dishCore.geometry);
+  animatedProps.push({ mesh: radarDish, speedY: 0.9, baseY: 9.2 });
+
+  const beaconMat = new THREE.MeshBasicMaterial({
+    color: '#38bdf8',
+    transparent: true,
+    opacity: 0.16,
+  });
+  const skyBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 36, 12), beaconMat);
+  skyBeacon.position.set(0, 27, -52.2);
+  scene.add(skyBeacon);
+  disposables.push(beaconMat, skyBeacon.geometry);
+
+  // ==============================================================
+  // 7. FLOATING SKY ISLANDS, VOXEL TREES, LANTERNS & DETAIL PROPS
+  // ==============================================================
+  const floatingIslands: [number, number, number, number][] = [
+    [-20, 12.5, -10, 4.8],
+    [22, 13.5, 4, 5.2],
+    [0, 15.5, -36, 5.6],
+    [-16, 11.5, 24, 4.4],
+  ];
+  floatingIslands.forEach(([fx, fy, fz, fs]) => {
+    const islandGroup = new THREE.Group();
+    islandGroup.position.set(fx, fy, fz);
+    const topGeo = new THREE.BoxGeometry(fs, 0.7, fs);
+    const botGeo = new THREE.BoxGeometry(fs * 0.65, 1.3, fs * 0.65);
+    const crystalGeo = new THREE.OctahedronGeometry(0.65, 0);
+    const topM = new THREE.Mesh(topGeo, materials.grass);
+    const botM = new THREE.Mesh(botGeo, materials.stone);
+    botM.position.y = -0.95;
+    const cryM = new THREE.Mesh(crystalGeo, materials.neonCyan);
+    cryM.position.y = 1.3;
+    islandGroup.add(topM, botM, cryM);
+    scene.add(islandGroup);
+    disposables.push(topGeo, botGeo, crystalGeo);
+    animatedProps.push({ mesh: islandGroup, bobAmp: 0.45, speedY: 0.35, baseY: fy });
+  });
+
+  // Procedural Voxel Trees & Shrubs placed cleanly outside avenues and colliders
+  const treeSpots: [number, number, boolean][] = [
+    [-11, 5, false], [-13, 9, true], [11, 6, false], [14, 10, true],
+    [-35, 12, true], [-35, 24, false], [-16, 25, false], [10, 24, true],
+    [-36, -12, true], [36, -10, false], [-33, -34, false], [33, -34, true],
+    [-10, -47, true], [10, -47, false], [38, 12, false], [38, 22, true],
+    [-18, 36, false], [18, 36, true], [-38, 2, false], [38, 2, true],
+  ];
+  treeSpots.forEach(([tx, tz, tall]) => {
+    const trunkH = tall ? 3.2 : 2.2;
+    addVoxel(tx, trunkH * 0.5, tz, 0.75, trunkH, 0.75, 'wood', true);
+    addVoxel(tx, trunkH + 0.85, tz, 2.7, 1.7, 2.7, 'leaves', false);
+    addVoxel(tx, trunkH + 1.9, tz, 1.6, 0.9, 1.6, 'leaves', false);
+  });
+
+  // Avenue Light Pylons & Dynamic PointLights
   const lanternCoords: [number, number][] = [
-    [-3.2, -5], [3.2, -5], [-3.2, -22], [3.2, -22],
-    [-3.2, 15], [3.2, 15], [-16, 14], [16, 14],
-    [-3.2, -42], [3.2, -42], [10.5, 31.3], [19.5, 31.3],
+    [-3.4, -4], [3.4, -4],
+    [-3.4, -22], [3.4, -22],
+    [-3.4, -36], [3.4, -36],
+    [-14, 14.2], [14, 14.2],
+    [-12, -16], [12, -16],
   ];
   lanternCoords.forEach(([lx, lz], idx) => {
-    addBox(obsidianMat, lx, 1.5, lz, 0.35, 3, 0.35, true);
-    addBox(lanternMat, lx, 3.2, lz, 0.6, 0.6, 0.6, false);
-    if (quality !== 'low' && idx % 2 === 0) {
-      const pl = new THREE.PointLight('#ff9f43', 1.4, 15, 1.7);
-      pl.position.set(lx, 3.4, lz);
-      scene.add(pl);
-      lanternLights.push(pl);
+    addVoxel(lx, 1.6, lz, 0.42, 3.2, 0.42, 'obsidian', true);
+    addVoxel(lx, 3.35, lz, 0.65, 0.5, 0.65, 'lantern', false);
+    if (quality !== 'low' && idx < 4) {
+      const pLight = new THREE.PointLight('#ff944d', 1.4, 14, 1.6);
+      pLight.position.set(lx, 3.5, lz);
+      scene.add(pLight);
+      lanternLights.push(pLight);
     }
   });
 
-  // =========================================================
-  // REGION 1 — SPAWN KINGDOM (0, 0)
-  // =========================================================
-  addBox(stoneMat, 0, 0.25, 0, 12, 0.5, 12, false);
-  addBox(obsidianMat, -3.5, 2.6, -4.6, 0.8, 5.2, 0.8, true);
-  addBox(obsidianMat, 3.5, 2.6, -4.6, 0.8, 5.2, 0.8, true);
-  addBox(brassMat, 0, 5.3, -4.6, 8.2, 0.6, 1.0, false);
+  // Convert Batched Voxel Transforms into Single InstancedMesh Draw Calls per Material
+  const dummy = new THREE.Object3D();
+  batches.forEach((items, matKey) => {
+    if (items.length === 0) return;
+    const mesh = new THREE.InstancedMesh(unitBoxGeo, materials[matKey], items.length);
+    const receives =
+      matKey === 'grass' || matKey === 'path' || matKey === 'stone' || matKey === 'obsidian';
+    const casts =
+      matKey !== 'grass' &&
+      matKey !== 'path' &&
+      matKey !== 'neonEmber' &&
+      matKey !== 'neonCyan' &&
+      matKey !== 'lantern';
+    mesh.receiveShadow = receives;
+    mesh.castShadow = casts && quality !== 'low';
 
-  const welcomeGeo = new THREE.PlaneGeometry(6.2, 3.1);
-  const welcomeMat = new THREE.MeshBasicMaterial({ map: makeWelcomeSignTexture() });
-  disposables.push(welcomeGeo, welcomeMat);
-  const welcomeMesh = new THREE.Mesh(welcomeGeo, welcomeMat);
-  welcomeMesh.position.set(0, 3.2, -4.15);
-  scene.add(welcomeMesh);
-
-  // Real Profile Portrait Frame right beside Welcome Monument
-  addBox(obsidianMat, 6.2, 2.2, -2.5, 3.0, 3.8, 0.6, true);
-  const portraitTex = new THREE.TextureLoader().load(PROFILE.portraitUrl);
-  portraitTex.colorSpace = THREE.SRGBColorSpace;
-  const portraitGeo = new THREE.PlaneGeometry(2.4, 3.0);
-  const portraitMat = new THREE.MeshBasicMaterial({ map: portraitTex });
-  disposables.push(portraitTex, portraitGeo, portraitMat);
-  const portraitPlane = new THREE.Mesh(portraitGeo, portraitMat);
-  portraitPlane.position.set(6.2, 2.3, -2.18);
-  scene.add(portraitPlane);
-
-  // =========================================================
-  // REGION 2 — PROJECT CITY (5 Enterable Pavilions)
-  // =========================================================
-  // 2A: AEGIS (-20, -22) — door facing East toward boulevard
-  addEnterablePavilion({
-    landmarkId: 'proj-aegis',
-    centerX: -20,
-    centerZ: -22,
-    width: 7.4,
-    depth: 7.4,
-    height: 4.8,
-    doorSide: 'east',
-    wallMat: emeraldMat,
-    trimMat: leavesMat,
-    roofMat: leavesMat,
-    accentColor: '#2dd4bf',
-  });
-  addBox(emeraldMat, -20, 6.8, -22, 4.0, 2.6, 4.0, false);
-  const aegisGlobeGeo = new THREE.IcosahedronGeometry(1.25, 1);
-  const aegisGlobeMat = new THREE.MeshStandardMaterial({
-    color: '#2dd4bf',
-    emissive: '#10b981',
-    emissiveIntensity: 0.45,
-    wireframe: true,
-  });
-  disposables.push(aegisGlobeGeo, aegisGlobeMat);
-  const aegisGlobe = new THREE.Mesh(aegisGlobeGeo, aegisGlobeMat);
-  aegisGlobe.position.set(-20, 9.8, -22);
-  scene.add(aegisGlobe);
-  animatedProps.push({ mesh: aegisGlobe, speedY: 0.9, bobAmp: 0.25, baseY: 9.8 });
-
-  // 2B: ASCENDR (+20, -22) — door facing West toward boulevard
-  addEnterablePavilion({
-    landmarkId: 'proj-ascendr',
-    centerX: 20,
-    centerZ: -22,
-    width: 7.6,
-    depth: 7.6,
-    height: 4.6,
-    doorSide: 'west',
-    wallMat: obsidianMat,
-    trimMat: brassMat,
-    roofMat: brassMat,
-    accentColor: '#D9A441',
-  });
-  const ascendrCoreGeo = new THREE.OctahedronGeometry(1.25, 0);
-  const ascendrCoreMat = new THREE.MeshStandardMaterial({
-    color: '#d9a441',
-    emissive: '#e85d2a',
-    emissiveIntensity: 0.65,
-  });
-  disposables.push(ascendrCoreGeo, ascendrCoreMat);
-  const ascendrCore = new THREE.Mesh(ascendrCoreGeo, ascendrCoreMat);
-  ascendrCore.position.set(20, 7.6, -22);
-  scene.add(ascendrCore);
-  animatedProps.push({ mesh: ascendrCore, speedY: 1.2, bobAmp: 0.3, baseY: 7.6 });
-
-  // 2C: WRITEUP PRO (-28, -6) — door facing East toward road
-  addEnterablePavilion({
-    landmarkId: 'proj-writeuppro',
-    centerX: -28,
-    centerZ: -6,
-    width: 7.6,
-    depth: 7.0,
-    height: 4.4,
-    doorSide: 'east',
-    wallMat: terracottaMat,
-    trimMat: pathMat,
-    roofMat: pathMat,
-    accentColor: '#E85D2A',
-  });
-
-  // 2D: AGENTIC PLACEMENT (+28, -6) — door facing West
-  addEnterablePavilion({
-    landmarkId: 'proj-placement',
-    centerX: 28,
-    centerZ: -6,
-    width: 7.6,
-    depth: 7.6,
-    height: 4.6,
-    doorSide: 'west',
-    wallMat: serverMat,
-    trimMat: terracottaMat,
-    roofMat: terracottaMat,
-    accentColor: '#E85D2A',
-  });
-  const dishGeo = new THREE.ConeGeometry(1.35, 1.2, 6);
-  const dishMat = new THREE.MeshStandardMaterial({ color: '#e85d2a', wireframe: true });
-  disposables.push(dishGeo, dishMat);
-  const dish = new THREE.Mesh(dishGeo, dishMat);
-  dish.position.set(28, 7.2, -6);
-  dish.rotation.x = Math.PI;
-  scene.add(dish);
-  animatedProps.push({ mesh: dish, speedY: 1.4, baseY: 7.2 });
-
-  // 2E: MUMBAIR Observatory (0, -32) — walkable through South->North breezeway to Contact Portal!
-  addEnterablePavilion({
-    landmarkId: 'proj-mumbair',
-    centerX: 0,
-    centerZ: -32,
-    width: 7.8,
-    depth: 7.4,
-    height: 4.8,
-    doorSide: 'south',
-    wallMat: stoneMat,
-    trimMat: emeraldMat,
-    roofMat: emeraldMat,
-    accentColor: '#38BDF8',
-    backDoor: true,
-  });
-
-  // =========================================================
-  // REGION 3 — SKILL MOUNTAINS (28, 16) + Summit Stairs
-  // =========================================================
-  // Tier 1 main terrace
-  addBox(obsidianMat, 28, 0.35, 17, 14, 0.7, 13, false);
-  // Approach stairs on West side
-  addBox(stoneMat, 20.6, 0.18, 16, 1.8, 0.36, 4.4, false);
-  // Tech terminals & anvil on Skill Mountain plaza
-  addBox(serverMat, 24.5, 2.2, 13.5, 1.5, 3.0, 1.4, true);
-  addBox(serverMat, 29.5, 2.2, 13.5, 1.5, 3.0, 1.4, true);
-  addBox(woodMat, 27, 1.25, 16.5, 2.8, 1.1, 1.8, true);
-  addBox(brassMat, 27, 2.0, 16.5, 1.4, 0.5, 1.0, false);
-
-  // Climbable Mountain Steps East toward disc-summit (33.5, 2.2, 18)
-  addBox(stoneMat, 31.1, 0.68, 18, 1.8, 1.36, 6.8, false);
-  addBox(stoneMat, 33.5, 1.0, 18, 3.2, 2.0, 6.8, false);
-  // Backdrop mountain crags behind summit
-  addBox(stoneMat, 37.5, 3.5, 18, 4.2, 7.0, 9.5, true);
-  addBox(grassMat, 37.5, 7.3, 18, 4.5, 0.8, 9.8, false);
-  addBox(obsidianMat, 36.2, 2.4, 13.0, 3.0, 4.8, 3.5, true);
-
-  // =========================================================
-  // REGION 4 — ACADEMIC CAMPUS (-26, 18)
-  // =========================================================
-  addBox(pathMat, -26, 0.18, 18, 14, 0.36, 12, false);
-  addBox(terracottaMat, -26, 2.9, 13.6, 7.2, 5.0, 3.0, true);
-  addBox(brassMat, -26, 5.9, 13.6, 2.2, 1.4, 2.2, false);
-  addBox(stoneMat, -31.2, 2.1, 19, 3.0, 3.4, 4.2, true);
-  addBox(woodMat, -21.2, 2.0, 19, 3.0, 3.2, 4.2, true);
-
-  // =========================================================
-  // REGION 5 — ACHIEVEMENT KINGDOM (0, 30)
-  // =========================================================
-  addBox(pathMat, 0, 0.18, 28, 12, 0.36, 10, false);
-  [-4.6, 4.6].forEach((px) => {
-    [25.0, 32.0].forEach((pz) => {
-      addBox(stoneMat, px, 2.8, pz, 1.0, 4.8, 1.0, true);
-    });
-  });
-  addBox(brassMat, 0, 5.5, 28.5, 10.6, 0.8, 8.6, false);
-  addBox(obsidianMat, -2.4, 1.0, 29, 1.2, 1.2, 1.2, true);
-  addBox(brassMat, -2.4, 2.0, 29, 0.7, 0.9, 0.7, false);
-  addBox(obsidianMat, 2.4, 1.0, 29, 1.2, 1.2, 1.2, true);
-  addBox(brassMat, 2.4, 2.0, 29, 0.7, 0.9, 0.7, false);
-
-  // =========================================================
-  // MOUNTAIN TUNNEL (x: 9..20, z: 33) -> FUTURE FRONTIER
-  // =========================================================
-  // North & South thick tunnel walls + arched rock ridge overhead
-  addBox(stoneMat, 14.5, 2.3, 30.2, 11.2, 4.6, 1.6, true);
-  addBox(stoneMat, 14.5, 2.3, 35.8, 11.2, 4.6, 1.6, true);
-  addBox(obsidianMat, 14.5, 5.2, 33, 11.2, 1.4, 7.2, false);
-  addBox(grassMat, 14.5, 6.7, 33, 11.6, 1.8, 7.8, false);
-  addBox(brassMat, 9.0, 2.2, 30.6, 0.7, 4.2, 0.7, true);
-  addBox(brassMat, 9.0, 2.2, 35.4, 0.7, 4.2, 0.7, true);
-  addBox(brassMat, 20.0, 2.2, 30.6, 0.7, 4.2, 0.7, true);
-  addBox(brassMat, 20.0, 2.2, 35.4, 0.7, 4.2, 0.7, true);
-
-  // =========================================================
-  // REGION 6 — FUTURE FRONTIER (26, 36)
-  // =========================================================
-  addBox(obsidianMat, 26, 0.25, 36, 7.2, 0.5, 7.2, false);
-  const careerRingGeo = new THREE.TorusGeometry(2.5, 0.28, 12, 28);
-  const careerRingMat = new THREE.MeshStandardMaterial({
-    color: '#38bdf8',
-    emissive: '#0284c7',
-    emissiveIntensity: 0.75,
-  });
-  disposables.push(careerRingGeo, careerRingMat);
-  const careerRing = new THREE.Mesh(careerRingGeo, careerRingMat);
-  careerRing.position.set(26, 3.8, 36);
-  scene.add(careerRing);
-  animatedProps.push({ mesh: careerRing, speedY: 0.9, baseY: 3.8 });
-
-  // =========================================================
-  // REGION 7 — CONTACT PORTAL (0, -48)
-  // =========================================================
-  addBox(obsidianMat, 0, 0.25, -48, 8.8, 0.5, 7.5, false);
-  addBox(obsidianMat, -2.8, 3.4, -48, 1.2, 5.8, 1.2, true);
-  addBox(obsidianMat, 2.8, 3.4, -48, 1.2, 5.8, 1.2, true);
-  addBox(terracottaMat, 0, 6.4, -48, 7.2, 1.0, 1.4, false);
-  const contactPortalGeo = new THREE.PlaneGeometry(4.4, 5.0);
-  const contactPortalMat = new THREE.MeshBasicMaterial({
-    color: '#e85d2a',
-    transparent: true,
-    opacity: 0.44,
-    side: THREE.DoubleSide,
-  });
-  disposables.push(contactPortalGeo, contactPortalMat);
-  const contactPortalPlane = new THREE.Mesh(contactPortalGeo, contactPortalMat);
-  contactPortalPlane.position.set(0, 3.3, -48);
-  scene.add(contactPortalPlane);
-
-  // Flush all static voxel pools into InstancedMeshes
-  pools.forEach((list, mat) => {
-    const inst = new THREE.InstancedMesh(unitBoxGeo, mat, list.length);
-    inst.castShadow = quality !== 'low' && mat !== grassMat && mat !== pathMat;
-    inst.receiveShadow = true;
-    const dummy = new THREE.Object3D();
-    list.forEach((b, i) => {
-      dummy.position.set(b.x, b.y, b.z);
-      dummy.scale.set(b.sx ?? 1, b.sy ?? 1, b.sz ?? 1);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it.x, it.y, it.z);
+      dummy.scale.set(it.sx, it.sy, it.sz);
+      dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-    });
-    inst.instanceMatrix.needsUpdate = true;
-    scene.add(inst);
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
   });
 
-  // =========================================================
-  // ARTICULATED 3D NPCs (Byte, Archivist Mira, Nova)
-  // =========================================================
+  // Landmark Floating Nameplates
+  WORLD_LANDMARKS.forEach((lm) => {
+    const baseY = lm.kind === 'spawn' ? 5.6 : lm.kind === 'skills' ? 6.2 : lm.kind === 'contact' ? 8.2 : 7.0;
+    const sprite = makeNameplateSprite(lm.title, lm.accent);
+    sprite.position.set(lm.x, baseY, lm.z);
+    scene.add(sprite);
+    disposables.push(sprite.material);
+  });
+
+  // ==============================================================
+  // 8. NPCS, KNOWLEDGE TOKENS, HIDDEN DISCOVERIES & CHECKPOINTS
+  // ==============================================================
   WORLD_NPCS.forEach((npc) => {
     const group = new THREE.Group();
     group.position.set(npc.x, npc.y, npc.z);
 
-    const robeMat = new THREE.MeshStandardMaterial({ color: npc.accent, roughness: 0.45 });
-    const headMat = new THREE.MeshStandardMaterial({ color: '#e7c6a5', roughness: 0.7 });
-    const visorMat = new THREE.MeshStandardMaterial({
-      color: '#F4F1EA',
-      emissive: npc.accent,
-      emissiveIntensity: 0.8,
-    });
-    const badgeMat = new THREE.MeshStandardMaterial({
-      color: '#ffd166',
-      emissive: npc.accent,
-      emissiveIntensity: 0.9,
-    });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.85, 0.4), robeMat);
-    body.position.y = 0.85;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), headMat);
-    head.position.y = 1.58;
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.08), visorMat);
-    visor.position.set(0, 1.62, 0.27);
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.45, 0.34), obsidianMat);
-    legs.position.y = 0.225;
-    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), badgeMat);
-    badge.position.y = 2.35;
-
-    group.add(body, head, visor, legs, badge);
-    const labelSprite = makeNameplateSprite(`${npc.name} · NPC`, npc.accent);
-    labelSprite.position.y = 3.05;
-    labelSprite.scale.set(4.5, 1.0, 1);
-    group.add(labelSprite);
-
-    scene.add(group);
-    npcRigs.push({ id: npc.id, group, badge, baseY: 2.35 });
-    disposables.push(
-      robeMat,
-      headMat,
-      visorMat,
-      badgeMat,
-      body.geometry,
-      head.geometry,
-      visor.geometry,
-      legs.geometry,
-      badge.geometry,
-      labelSprite.material,
-      labelSprite.material.map!
+    const npcBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.9, 0.42), materials.obsidian);
+    npcBody.position.y = 1.05;
+    const npcHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), materials.brass);
+    npcHead.position.y = 1.82;
+    const visor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.14, 0.08),
+      materials.neonCyan
     );
-    colliders.push({
-      minX: npc.x - 0.5,
-      maxX: npc.x + 0.5,
-      minZ: npc.z - 0.5,
-      maxZ: npc.z + 0.5,
-      maxY: npc.y + 1.8,
+    visor.position.set(0, 1.84, 0.25);
+
+    const badgeMat = new THREE.MeshStandardMaterial({
+      color: npc.accent,
+      emissive: npc.accent,
+      emissiveIntensity: 1.0,
     });
-  });
+    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), badgeMat);
+    badge.position.y = 2.65;
 
-  // Floating 3D Landmark Nameplates
-  WORLD_LANDMARKS.forEach((lm) => {
-    const label = lm.title.split('//')[0].trim();
-    const sprite = makeNameplateSprite(label, lm.accent);
-    const heightMap: Record<string, number> = {
-      'spawn-plaza': 7.5,
-      'proj-aegis': 12.2,
-      'proj-ascendr': 10.2,
-      'proj-writeuppro': 8.2,
-      'proj-placement': 9.4,
-      'proj-mumbair': 8.4,
-      'skill-forge': 6.0,
-      'academic-campus': 8.6,
-      'achievement-hall': 7.6,
-      'career-portal': 8.0,
-      'contact-portal': 8.4,
-    };
-    sprite.position.set(lm.x, heightMap[lm.id] ?? 7.5, lm.z);
-    scene.add(sprite);
-    disposables.push(sprite.material, sprite.material.map!);
-  });
+    const plate = makeNameplateSprite(`${npc.name} · ${npc.role}`, npc.accent);
+    plate.scale.set(4.8, 1.0, 1);
+    plate.position.y = 3.4;
 
-  // Checkpoints (Glowing respawn rings)
-  const cpGeo = new THREE.CylinderGeometry(1.5, 1.7, 0.16, 20);
-  WORLD_CHECKPOINTS.forEach((cp) => {
-    const cpMat = new THREE.MeshStandardMaterial({
-      color: '#2D6A4F',
-      emissive: '#10b981',
-      emissiveIntensity: 0.45,
-    });
-    disposables.push(cpMat);
-    const pad = new THREE.Mesh(cpGeo, cpMat);
-    pad.position.set(cp.x, cp.y + 0.08, cp.z);
-    scene.add(pad);
-    checkpointMeshes.set(cp.id, pad);
+    group.add(npcBody, npcHead, visor, badge, plate);
+    scene.add(group);
+    npcRigs.push({ id: npc.id, group, badge, baseY: 2.65 });
+    disposables.push(
+      npcBody.geometry,
+      npcHead.geometry,
+      visor.geometry,
+      badge.geometry,
+      badgeMat,
+      plate.material
+    );
   });
-  disposables.push(cpGeo);
-
-  // Collectible Knowledge Tokens (10)
-  const tokenGeo = new THREE.OctahedronGeometry(0.55, 0);
-  const tokenMat = new THREE.MeshStandardMaterial({
-    color: '#ffd166',
-    emissive: '#e85d2a',
-    emissiveIntensity: 0.9,
-    metalness: 0.4,
-    roughness: 0.2,
-  });
-  disposables.push(tokenGeo, tokenMat);
 
   KNOWLEDGE_TOKENS.forEach((tok) => {
-    const mesh = new THREE.Mesh(tokenGeo, tokenMat);
-    mesh.position.set(tok.x, tok.y ?? 1.35, tok.z);
+    const geo = new THREE.OctahedronGeometry(0.45, 0);
+    const mesh = new THREE.Mesh(geo, materials.brass);
+    mesh.position.set(tok.x, tok.y ?? 1.4, tok.z);
     scene.add(mesh);
     tokenMeshes.set(tok.id, mesh);
+    disposables.push(geo);
   });
 
-  // Hidden Discoveries (3 shimmering azure prisms)
-  const discGeo = new THREE.DodecahedronGeometry(0.6, 0);
-  const discMat = new THREE.MeshStandardMaterial({
-    color: '#38bdf8',
-    emissive: '#0ea5e9',
-    emissiveIntensity: 0.95,
-    wireframe: true,
-  });
-  disposables.push(discGeo, discMat);
   HIDDEN_DISCOVERIES.forEach((disc) => {
-    const mesh = new THREE.Mesh(discGeo, discMat);
-    mesh.position.set(disc.x, disc.y + 1.1, disc.z);
+    const geo = new THREE.OctahedronGeometry(0.5, 1);
+    const mesh = new THREE.Mesh(geo, materials.neonCyan);
+    mesh.position.set(disc.x, disc.y + 0.8, disc.z);
     scene.add(mesh);
     discoveryMeshes.set(disc.id, mesh);
+    disposables.push(geo);
+  });
+
+  WORLD_CHECKPOINTS.forEach((cp) => {
+    const geo = new THREE.CylinderGeometry(0.65, 0.75, 0.24, 16);
+    const mesh = new THREE.Mesh(geo, materials.neonEmber);
+    mesh.position.set(cp.x, cp.y, cp.z);
+    scene.add(mesh);
+    checkpointMeshes.set(cp.id, mesh);
+    disposables.push(geo);
   });
 
   // Drifting Voxel Clouds
   const cloudGroup = new THREE.Group();
   const cloudGeo = new THREE.BoxGeometry(1, 1, 1);
   const cloudMat = new THREE.MeshBasicMaterial({
-    color: '#f4f1ea',
+    color: '#e2e8f0',
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.42,
   });
   disposables.push(cloudGeo, cloudMat);
 
   const cloudPositions: [number, number, number, number][] = [
-    [-28, 24, -20, 8], [14, 26, -34, 10], [-12, 25, 22, 9],
-    [32, 23, 10, 7], [0, 27, -4, 11], [-40, 25, 6, 8],
+    [-30, 26, -24, 9],
+    [16, 28, -38, 11],
+    [-14, 27, 22, 10],
+    [34, 25, 10, 8],
+    [0, 29, -4, 12],
+    [-42, 26, 6, 9],
   ];
   cloudPositions.forEach(([cx, cy, cz, scale]) => {
     const c = new THREE.Mesh(cloudGeo, cloudMat);
     c.position.set(cx, cy, cz);
-    c.scale.set(scale, 1.4, scale * 0.55);
+    c.scale.set(scale, 1.3, scale * 0.55);
     cloudGroup.add(c);
   });
   scene.add(cloudGroup);
 
-  // Ambient Particles
-  const pCount = quality === 'low' ? 60 : quality === 'medium' ? 140 : 240;
+  // Ambient Drifting Particles
+  const pCount = quality === 'low' ? 75 : quality === 'medium' ? 160 : 280;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 92;
-    pPos[i * 3 + 1] = 1.2 + Math.random() * 8;
-    pPos[i * 3 + 2] = (Math.random() - 0.5) * 92;
+    pPos[i * 3] = (Math.random() - 0.5) * 98;
+    pPos[i * 3 + 1] = 1.0 + Math.random() * 14;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 102;
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
   const pMat = new THREE.PointsMaterial({
     color: '#d9a441',
-    size: 0.24,
+    size: 0.25,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.72,
   });
   disposables.push(pGeo, pMat);
   const ambientParticles = new THREE.Points(pGeo, pMat);
   scene.add(ambientParticles);
 
   const getGroundHeight = (x: number, z: number) => {
-    if (isOnBridge(x, z)) return 0.5;
+    if (isOnBridge(x, z)) return 0.55;
     if (isRiver(x, z)) return -0.35;
-    const mountainH = getSkillMountainElevation(x, z);
+    const mountainH = getSkillKingdomElevation(x, z);
     if (mountainH > 0) return mountainH;
-    // Project pavilion interior floors
-    if (Math.hypot(x + 20, z + 22) <= 4.3) return 0.3;
-    if (Math.hypot(x - 20, z + 22) <= 4.4) return 0.3;
-    if (Math.hypot(x + 28, z + 6) <= 4.3) return 0.3;
-    if (Math.hypot(x - 28, z + 6) <= 4.4) return 0.3;
-    if (Math.hypot(x, z + 32) <= 4.4) return 0.3;
-    // Plazas
-    if (Math.hypot(x, z) <= 6.2) return 0.5;
-    if (x >= -33 && x <= -19 && z >= 12 && z <= 24) return 0.36;
-    if (Math.abs(x) <= 6 && z >= 23 && z <= 33) return 0.36;
-    if (Math.hypot(x - 26, z - 36) <= 4.2) return 0.5;
-    if (Math.hypot(x, z + 48) <= 4.8) return 0.5;
-    if (isOnRoad(x, z)) return 0.11;
+    // Northern Contact Observatory & Ramps
+    if (Math.hypot(x, z + 48) <= 6.2) return 0.85;
+    if (Math.abs(x) <= 2.6 && z >= -44.2 && z <= -42.2) return 0.72;
+    if (Math.abs(x) <= 2.4 && z >= -42.5 && z <= -40.5) return 0.44;
+    // Project Island Floors
+    if (Math.hypot(x + 24, z + 18) <= 4.6) return 0.36;
+    if (Math.hypot(x + 18, z + 32) <= 4.6) return 0.36;
+    if (Math.hypot(x - 18, z + 32) <= 4.6) return 0.36;
+    if (Math.hypot(x - 24, z + 18) <= 4.6) return 0.36;
+    if (Math.hypot(x, z + 28) <= 4.6) return 0.36;
+    if (Math.hypot(x + 28, z + 4) <= 4.6) return 0.36;
+    // Origin Spawn Island
+    if (Math.hypot(x, z) <= 7.2) return 0.58;
+    // Journey Path Courtyard & Southern Arch
+    if (x >= -30 && x <= -18 && z >= 12.5 && z <= 23.5) return 0.4;
+    if (Math.abs(x) <= 4.2 && z >= 26.2 && z <= 33.8) return 0.36;
+    if (isOnRoad(x, z)) return 0.12;
     return 0;
   };
 
-  // Pre-allocated colors for zero GC churn in render loop
-  const skyDay = new THREE.Color('#203452');
-  const skySunrise = new THREE.Color('#4a2c40');
-  const skySunset = new THREE.Color('#3b2338');
-  const skyNight = new THREE.Color('#090d16');
+  // Sky Mood Color Targets (reused to eliminate per-frame allocations)
+  const skyDay = new THREE.Color('#13233b');
+  const skySunrise = new THREE.Color('#3d2238');
+  const skySunset = new THREE.Color('#2c1c36');
+  const skyNight = new THREE.Color('#070b14');
   const sunWarm = new THREE.Color('#ffb86c');
   const sunNoon = new THREE.Color('#fff5e0');
-  const sunCool = new THREE.Color('#64748b');
+  const sunCool = new THREE.Color('#7dd3fc');
 
   const applyAtmosphere = (
     mode: 'auto' | 'sunrise' | 'day' | 'sunset' | 'night',
     elapsed: number
   ) => {
-    let phaseAngle = (elapsed * 0.045) % (Math.PI * 2);
+    let phaseAngle = (elapsed * 0.04) % (Math.PI * 2);
     let label = 'DAY';
-    if (mode === 'sunrise') phaseAngle = 0.25;
+    if (mode === 'sunrise') phaseAngle = 0.28;
     else if (mode === 'day') phaseAngle = Math.PI * 0.5;
-    else if (mode === 'sunset') phaseAngle = Math.PI - 0.25;
+    else if (mode === 'sunset') phaseAngle = Math.PI - 0.28;
     else if (mode === 'night') phaseAngle = Math.PI * 1.5;
 
     const sinA = Math.sin(phaseAngle);
     const cosA = Math.cos(phaseAngle);
-    sunLight.position.set(cosA * 60, Math.max(8, sinA * 56), 24);
+    sunLight.position.set(cosA * 62, Math.max(10, sinA * 58), 26);
 
     if (sinA < 0.05) {
       label = 'NIGHT';
       scene.background = skyNight;
       if (scene.fog instanceof THREE.FogExp2) scene.fog.color.copy(skyNight);
-      sunLight.intensity = 0.28;
+      sunLight.intensity = 0.42;
       sunLight.color.copy(sunCool);
-      hemiLight.intensity = 0.52;
-      starMat.opacity = 0.85;
-      lanternMat.emissiveIntensity = 2.0;
+      hemiLight.intensity = 0.62;
+      starMat.opacity = 0.92;
+      lanternMat.emissiveIntensity = 2.1;
     } else if (sinA < 0.38) {
       label = cosA > 0 ? 'SUNRISE' : 'SUNSET';
       const targetSky = cosA > 0 ? skySunrise : skySunset;
       scene.background = targetSky;
       if (scene.fog instanceof THREE.FogExp2) scene.fog.color.copy(targetSky);
-      sunLight.intensity = 0.95;
+      sunLight.intensity = 1.05;
       sunLight.color.copy(sunWarm);
-      hemiLight.intensity = 0.78;
-      starMat.opacity = 0.3;
-      lanternMat.emissiveIntensity = 1.4;
+      hemiLight.intensity = 0.84;
+      starMat.opacity = 0.45;
+      lanternMat.emissiveIntensity = 1.65;
     } else {
-      label = 'DAY';
+      label = 'TWILIGHT';
       scene.background = skyDay;
       if (scene.fog instanceof THREE.FogExp2) scene.fog.color.copy(skyDay);
-      sunLight.intensity = 1.55;
+      sunLight.intensity = 1.5;
       sunLight.color.copy(sunNoon);
-      hemiLight.intensity = 1.05;
-      starMat.opacity = 0.05;
-      lanternMat.emissiveIntensity = 0.8;
+      hemiLight.intensity = 1.0;
+      starMat.opacity = 0.32;
+      lanternMat.emissiveIntensity = 1.2;
     }
 
     return { label };

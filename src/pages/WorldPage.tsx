@@ -29,6 +29,7 @@ import {
   DISTRICT_LABELS,
   HIDDEN_DISCOVERIES,
   KNOWLEDGE_TOKENS,
+  UNIVERSE_WELCOME,
   WORLD_ACHIEVEMENTS,
   WORLD_CHECKPOINTS,
   WORLD_LANDMARKS,
@@ -45,7 +46,7 @@ type SkyMode = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
 type CameraMode = 'third' | 'first';
 type GamePhase = 'title' | 'swoop' | 'playing';
 
-const STORAGE_KEY = 'nimesh_voxel_world_progress_v2';
+const STORAGE_KEY = 'nimesh_universe_progress_v3';
 
 interface SavedProgress {
   hasSave: boolean;
@@ -169,7 +170,9 @@ export function WorldPage() {
   const [musicVol, setMusicVol] = useState(38);
 
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
-  const [subOverlay, setSubOverlay] = useState<'none' | 'controls' | 'settings' | 'credits' | 'achievements'>('none');
+  const [subOverlay, setSubOverlay] = useState<
+    'none' | 'controls' | 'settings' | 'credits' | 'achievements' | 'atlas'
+  >('none');
   const [showQuests, setShowQuests] = useState(true);
   const [isTouchViewport, setIsTouchViewport] = useState(false);
   const [mobileSprint, setMobileSprint] = useState(false);
@@ -344,13 +347,14 @@ export function WorldPage() {
   // Quest completion derivation
   const completedQuests = useMemo(() => {
     const done = new Set<string>();
+    const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (visitedLandmarks.includes('spawn-plaza') || metNpcs.includes('npc-byte')) done.add('q1');
-    if (visitedLandmarks.some((id) => id.startsWith('proj-'))) done.add('q2');
-    if (visitedLandmarks.includes('skill-forge') || skillChallengeDone) done.add('q3');
-    if (visitedLandmarks.includes('academic-campus') || metNpcs.includes('npc-archivist'))
-      done.add('q4');
-    if (visitedLandmarks.includes('achievement-hall')) done.add('q5');
-    if (visitedLandmarks.includes('contact-portal')) done.add('q6');
+    if (projectCount >= 1) done.add('q2');
+    if (projectCount >= 3) done.add('q3');
+    if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q4');
+    if (visitedLandmarks.includes('journey-path') || metNpcs.includes('npc-mira')) done.add('q5');
+    if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
+      done.add('q6');
     return done;
   }, [visitedLandmarks, metNpcs, skillChallengeDone]);
 
@@ -359,7 +363,7 @@ export function WorldPage() {
     if (visitedLandmarks.length >= 1) unlockAchievement(WORLD_ACHIEVEMENTS[0]);
     const projVisits = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (projVisits >= 3) unlockAchievement(WORLD_ACHIEVEMENTS[1]);
-    if (collectedTokens.length >= 5) unlockAchievement(WORLD_ACHIEVEMENTS[2]);
+    if (collectedTokens.length >= 6) unlockAchievement(WORLD_ACHIEVEMENTS[2]);
     if (unlockedDiscoveries.length >= 1) unlockAchievement(WORLD_ACHIEVEMENTS[3]);
     if (completedQuests.size >= WORLD_QUESTS.length) unlockAchievement(WORLD_ACHIEVEMENTS[4]);
   }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, completedQuests, unlockAchievement]);
@@ -460,8 +464,9 @@ export function WorldPage() {
     (x: number, z: number, districtLabel: string) => {
       playerRef.current.x = x;
       playerRef.current.z = z;
-      playerRef.current.y = 0.6;
+      playerRef.current.y = 1.25;
       playerRef.current.vy = 0;
+      playerRef.current.yaw = Math.PI;
       setPlayerHud((prev) => ({ ...prev, x, z }));
       showToast('FAST TRAVEL', districtLabel, 'Arrived at destination.');
     },
@@ -561,6 +566,11 @@ export function WorldPage() {
 
       if (code === 'KeyV') {
         setCameraMode((prev) => (prev === 'third' ? 'first' : 'third'));
+      }
+
+      if (code === 'KeyM') {
+        if (document.pointerLockElement) document.exitPointerLock();
+        setSubOverlay((prev) => (prev === 'atlas' ? 'none' : 'atlas'));
       }
     };
 
@@ -691,6 +701,11 @@ export function WorldPage() {
       world.animatedProps.forEach((prop) => {
         if (prop.speedY) prop.mesh.rotation.y += dt * prop.speedY;
         if (prop.bobAmp) prop.mesh.position.y = prop.baseY + Math.sin(elapsed * 2 + prop.baseY) * prop.bobAmp;
+        if (prop.orbitRadius && prop.orbitSpeed) {
+          const theta = elapsed * prop.orbitSpeed;
+          prop.mesh.position.x = (prop.orbitCenterX ?? 0) + Math.cos(theta) * prop.orbitRadius;
+          prop.mesh.position.z = (prop.orbitCenterZ ?? 0) + Math.sin(theta) * prop.orbitRadius;
+        }
       });
 
       world.npcRigs.forEach((rig, idx) => {
@@ -968,12 +983,10 @@ export function WorldPage() {
 
         // 5. Determine active Region
         let region: WorldDistrictId = 'spawn';
-        if (p.z < -40) region = 'contact';
-        else if (p.z < -15) region = 'projects';
-        else if (p.z > 24 && p.x > 16) region = 'career';
-        else if (p.z > 20 && Math.abs(p.x) <= 16) region = 'achievements';
+        if (p.z < -41) region = 'contact';
+        else if (p.z < -12) region = 'projects';
         else if (p.x > 16 && p.z >= 6) region = 'skills';
-        else if (p.x < -16 && p.z >= 8) region = 'campus';
+        else if (p.x < -12 || p.z > 20) region = 'journey';
 
         setPlayerHud({ x: p.x, z: p.z, yaw: p.yaw, district: region });
       }
@@ -1029,7 +1042,7 @@ export function WorldPage() {
                 2D QUICK EXPLORER // ACCESSIBILITY MODE
               </p>
               <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-5xl">
-                NIMESH’S DIGITAL WORLD
+                NIMESH’S DIGITAL UNIVERSE
               </h1>
               <p className="mt-1 font-serif text-lg italic text-[#D9A441]">
                 Explore every region, NPC lore, and landmark directly in 2D.
@@ -1112,8 +1125,8 @@ export function WorldPage() {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-gradient-to-t from-[#0B0D10]/90 via-[#0B0D10]/45 to-[#0B0D10]/75 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-2xl rounded-3xl border border-[#F4F1EA]/15 bg-[#14181F]/88 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
             <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.2em] text-[#D9A441]">
-              <span>INDIE VOXEL ODYSSEY // 7 REGIONS</span>
-              <span>{loadPercent < 100 ? `${loadPercent}%` : 'WORLD LIVE'}</span>
+              <span>INTERACTIVE VOXEL UNIVERSE // CONNECTED DISTRICTS</span>
+              <span>{loadPercent < 100 ? `${loadPercent}%` : 'UNIVERSE LIVE'}</span>
             </div>
 
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#0B0D10]">
@@ -1125,16 +1138,16 @@ export function WorldPage() {
             <p className="mt-1.5 font-mono text-[10px] text-[#F4F1EA]/60">{loadLabel}</p>
 
             <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight text-[#F4F1EA] sm:text-5xl">
-              NIMESH’S DIGITAL WORLD
+              {UNIVERSE_WELCOME.heading}
             </h1>
             <p className="mt-2 font-serif text-lg italic text-[#D9A441] sm:text-xl">
-              Explore my engineering journey, one block at a time.
+              {UNIVERSE_WELCOME.subheading}
             </p>
 
             <p className="mt-4 text-xs leading-relaxed text-[#F4F1EA]/78 sm:text-sm">
-              Walk into enterable Project City pavilions, climb Skill Mountains for the Summit
-              Challenge, talk to 3D guide NPCs, uncover secrets behind the waterfall &amp; mountain
-              tunnel, and reach the live Resend Contact Portal.
+              Walk across Origin Island under the monumental NIMESH archway, step inside all 6
+              Engineering City project landmarks, climb Skill Kingdom, follow Journey Path, and
+              reach the Northern Contact Observatory.
             </p>
 
             {/* Primary Play Actions */}
@@ -1280,6 +1293,19 @@ export function WorldPage() {
 
                 <button
                   type="button"
+                  onClick={() => {
+                    if (document.pointerLockElement) document.exitPointerLock();
+                    setSubOverlay((s) => (s === 'atlas' ? 'none' : 'atlas'));
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/40 bg-[#14181F]/88 px-2.5 py-1.5 font-mono text-[10px] text-[#38BDF8] backdrop-blur-md transition hover:border-[#E85D2A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-[11px]"
+                  title="Open Universe Atlas & Guided Warp (M)"
+                >
+                  <MapIcon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">ATLAS [M]</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setSubOverlay('achievements')}
                   className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/20 bg-[#14181F]/88 px-2.5 py-1.5 font-mono text-[10px] backdrop-blur-md transition hover:border-[#D9A441] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[11px]"
                 >
@@ -1288,6 +1314,15 @@ export function WorldPage() {
                     {achievements.length}/{WORLD_ACHIEVEMENTS.length}
                   </span>
                 </button>
+
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E85D2A]/45 bg-[#14181F]/88 px-2.5 py-1.5 font-mono text-[10px] text-[#F4F1EA] backdrop-blur-md transition hover:bg-[#E85D2A] hover:text-[#0B0D10] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[11px]"
+                  title="Return to Main Portfolio"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">PORTFOLIO</span>
+                </Link>
               </div>
 
               {/* Compact Mobile Region Pill cleanly tucked under top buttons */}
@@ -1297,6 +1332,54 @@ export function WorldPage() {
                 <span className="text-[#D9A441]">
                   {DISTRICT_LABELS[playerHud.district].toUpperCase()}
                 </span>
+              </div>
+
+              {/* Left Collapsible Quest & Collectibles Tracker (flows cleanly under buttons at any width) */}
+              <div className="mt-1 hidden w-64 sm:block">
+                <div className="rounded-2xl border border-[#F4F1EA]/15 bg-[#14181F]/86 p-3.5 backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuests((q) => !q)}
+                    className="flex w-full items-center justify-between font-mono text-[11px] font-semibold tracking-[0.14em] text-[#D9A441]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Flag className="h-3.5 w-3.5 text-[#E85D2A]" />
+                      QUESTS ({completedQuests.size}/{WORLD_QUESTS.length})
+                    </span>
+                    <span>{showQuests ? '−' : '+'}</span>
+                  </button>
+
+                  {showQuests && (
+                    <div className="mt-2.5 space-y-1.5">
+                      {WORLD_QUESTS.map((q) => {
+                        const done = completedQuests.has(q.id);
+                        return (
+                          <div
+                            key={q.id}
+                            className={`rounded-xl px-2.5 py-1.5 text-[11px] ${
+                              done ? 'bg-[#2D6A4F]/25 text-[#6ee7b7]' : 'bg-[#0B0D10]/70 text-[#F4F1EA]/85'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between font-mono text-[9px]">
+                              <span>{q.code}</span>
+                              {done && <CheckCircle2 className="h-3 w-3" />}
+                            </div>
+                            <p className="font-semibold leading-tight">{q.title}</p>
+                          </div>
+                        );
+                      })}
+
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-[#F4F1EA]/10 pt-2 font-mono text-[10px]">
+                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#D9A441]">
+                          TOKENS: {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
+                        </div>
+                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#38BDF8]">
+                          SECRETS: {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1369,54 +1452,6 @@ export function WorldPage() {
             </div>
           </div>
 
-          {/* Left Collapsible Quest & Collectibles Tracker */}
-          <div className="fixed left-3 top-16 z-20 hidden w-64 sm:block sm:left-4">
-            <div className="rounded-2xl border border-[#F4F1EA]/15 bg-[#14181F]/86 p-3.5 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => setShowQuests((q) => !q)}
-                className="flex w-full items-center justify-between font-mono text-[11px] font-semibold tracking-[0.14em] text-[#D9A441]"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Flag className="h-3.5 w-3.5 text-[#E85D2A]" />
-                  QUESTS ({completedQuests.size}/{WORLD_QUESTS.length})
-                </span>
-                <span>{showQuests ? '−' : '+'}</span>
-              </button>
-
-              {showQuests && (
-                <div className="mt-2.5 space-y-1.5">
-                  {WORLD_QUESTS.map((q) => {
-                    const done = completedQuests.has(q.id);
-                    return (
-                      <div
-                        key={q.id}
-                        className={`rounded-xl px-2.5 py-1.5 text-[11px] ${
-                          done ? 'bg-[#2D6A4F]/25 text-[#6ee7b7]' : 'bg-[#0B0D10]/70 text-[#F4F1EA]/85'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between font-mono text-[9px]">
-                          <span>{q.code}</span>
-                          {done && <CheckCircle2 className="h-3 w-3" />}
-                        </div>
-                        <p className="font-semibold leading-tight">{q.title}</p>
-                      </div>
-                    );
-                  })}
-
-                  <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-[#F4F1EA]/10 pt-2 font-mono text-[10px]">
-                    <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#D9A441]">
-                      TOKENS: {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
-                    </div>
-                    <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#38BDF8]">
-                      SECRETS: {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Center-Top Discovery / Achievement / Checkpoint Toast */}
           {bannerToast && (
             <div className="pointer-events-none fixed inset-x-0 top-28 z-30 flex justify-center px-4 sm:top-16">
@@ -1458,7 +1493,7 @@ export function WorldPage() {
           {/* Bottom Controls Hint (Desktop) */}
           {!isTouchViewport && (
             <div className="pointer-events-none fixed bottom-3 left-4 z-10 hidden rounded-full border border-[#F4F1EA]/12 bg-[#14181F]/80 px-4 py-1.5 font-mono text-[10px] text-[#F4F1EA]/75 backdrop-blur-md lg:block">
-              WASD Move · ←/→ or Mouse Turn · SHIFT Sprint · SPACE Jump · E Interact · V Camera · ESC Pause
+              WASD Move · Mouse Turn · SHIFT Sprint · SPACE Jump · E Interact · M Atlas · V Camera · ESC Pause
             </div>
           )}
 
@@ -1628,7 +1663,11 @@ export function WorldPage() {
       {/* ========================================================= */}
       {subOverlay !== 'none' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/82 p-4 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-[#F4F1EA]/20 bg-[#14181F] p-6 shadow-2xl">
+          <div
+            className={`w-full rounded-3xl border border-[#F4F1EA]/20 bg-[#14181F] p-6 shadow-2xl ${
+              subOverlay === 'atlas' ? 'max-w-2xl' : 'max-w-lg'
+            }`}
+          >
             <div className="flex items-center justify-between border-b border-[#F4F1EA]/12 pb-3">
               <h3 className="font-display text-2xl font-bold uppercase">{subOverlay}</h3>
               <button
@@ -1668,8 +1707,50 @@ export function WorldPage() {
                   1st-Person View
                 </p>
                 <p>
+                  <span className="text-[#E85D2A]">M:</span> Open Universe Atlas &amp; Guided Fast Travel
+                </p>
+                <p>
                   <span className="text-[#E85D2A]">ESC / P:</span> Open Pause &amp; Checkpoint Menu
                 </p>
+              </div>
+            )}
+
+            {subOverlay === 'atlas' && (
+              <div className="mt-4 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
+                <p className="font-mono text-[11px] text-[#F4F1EA]/75">
+                  Select any landmark below to teleport directly to its entrance plaza, or walk
+                  between regions freely on foot.
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {WORLD_LANDMARKS.map((lm) => {
+                    const visited = visitedLandmarks.includes(lm.id);
+                    return (
+                      <button
+                        key={lm.id}
+                        type="button"
+                        onClick={() => {
+                          setSubOverlay('none');
+                          teleportToDistrict(lm.x, lm.z + 5.2, lm.title.split('//')[0].trim());
+                        }}
+                        className="flex flex-col justify-between rounded-2xl border border-[#F4F1EA]/15 bg-[#0B0D10] p-3.5 text-left transition hover:border-[#E85D2A]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            style={{ color: lm.accent }}
+                            className="font-mono text-[9px] font-bold tracking-[0.16em]"
+                          >
+                            {DISTRICT_LABELS[lm.district].toUpperCase()}
+                          </span>
+                          {visited && <CheckCircle2 className="h-3.5 w-3.5 text-[#6ee7b7]" />}
+                        </div>
+                        <p className="mt-1 font-display text-sm font-bold text-[#F4F1EA]">
+                          {lm.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#F4F1EA]/65">{lm.subtitle}</p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

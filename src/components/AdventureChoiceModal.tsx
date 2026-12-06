@@ -81,17 +81,17 @@ export function AdventureChoiceModal({ open, onContinuePortfolio }: AdventureCho
               </div>
 
               <h3 className="mt-4 font-display text-xl font-bold text-[#F4F1EA] group-hover:text-[#E85D2A] sm:text-2xl">
-                Nimesh’s Digital World
+                Nimesh’s Digital Universe
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/75">
-                Walk inside enterable Project City pavilions, talk to NPC guides, climb Skill
-                Mountains for the quiz challenge, and uncover hidden secrets.
+                Walk across Origin Spawn, futuristic Engineering City, 6 interactive Project
+                Islands, Skill Kingdom, Journey Path, and the Contact Observatory.
               </p>
 
               <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-[#D9A441]">
-                <span className="rounded bg-[#14181F] px-2 py-0.5">Quests &amp; Tokens</span>
+                <span className="rounded bg-[#14181F] px-2 py-0.5">6 Destinations</span>
                 <span className="rounded bg-[#14181F] px-2 py-0.5">3rd / 1st Person</span>
-                <span className="rounded bg-[#14181F] px-2 py-0.5">2D Fallback</span>
+                <span className="rounded bg-[#14181F] px-2 py-0.5">Guided Travel</span>
               </div>
             </div>
 
@@ -126,8 +126,8 @@ export function AdventureChoiceModal({ open, onContinuePortfolio }: AdventureCho
               </p>
 
               <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-[#F4F1EA]/70">
-                <span className="rounded bg-[#14181F] px-2 py-0.5">6 Projects</span>
-                <span className="rounded bg-[#14181F] px-2 py-0.5">16 Verified Skills</span>
+                <span className="rounded bg-[#14181F] px-2 py-0.5">9 Case Studies</span>
+                <span className="rounded bg-[#14181F] px-2 py-0.5">24 Technologies</span>
                 <span className="rounded bg-[#14181F] px-2 py-0.5">Resume PDF</span>
               </div>
             </div>

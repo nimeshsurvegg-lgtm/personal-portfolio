@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import gsap from 'gsap';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -10,17 +11,45 @@ import {
   X,
 } from 'lucide-react';
 import { PROFILE } from '../data/profile';
-import { ARCHIVE_REPOS, FEATURED_PROJECTS, type ProjectCaseStudy } from '../data/projects';
+import { ARCHIVE_PROJECTS, FEATURED_PROJECTS, type ProjectCaseStudy } from '../data/projects';
 import { KineticText } from './KineticText';
 import { ProjectVisual } from './ProjectVisual';
 
 export function SelectedWorkSection() {
   const [inspectProject, setInspectProject] = useState<ProjectCaseStudy | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const section = sectionRef.current;
+    if (reduced || !section) return;
+
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('.work-card'));
+    let revealed = false;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!revealed && entries.some((e) => e.isIntersecting || e.boundingClientRect.top < window.innerHeight)) {
+          revealed = true;
+          gsap.fromTo(
+            cards,
+            { y: 26, opacity: 0.15, scale: 0.98 },
+            { y: 0, opacity: 1, scale: 1, duration: 0.58, stagger: 0.075, ease: 'power3.out' }
+          );
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section
       id="work"
-      className="relative bg-[#0B0D10] px-5 py-20 text-[#F4F1EA] sm:px-8 sm:py-24 lg:px-10"
+      ref={sectionRef}
+      className="relative overflow-x-clip bg-[#0B0D10] px-5 py-20 text-[#F4F1EA] sm:px-8 sm:py-24 lg:px-10"
     >
       <div className="mx-auto max-w-7xl">
         {/* Section Heading */}
@@ -36,12 +65,13 @@ export function SelectedWorkSection() {
             />
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#F4F1EA]/75">
-            Explore all 6 featured builds—click any project preview to inspect its architecture or
-            open the dedicated case study.
+            Concise project previews below—click any visual to quick-inspect or open{' '}
+            <span className="font-mono text-xs text-[#E85D2A]">READ MORE</span> for the complete
+            engineering case study.
           </p>
         </div>
 
-        {/* Balanced 3x2 Interactive Showcase Grid (All 6 Projects Equally Prominent) */}
+        {/* Balanced 3x2 Project Cards Grid */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {FEATURED_PROJECTS.map((project) => {
             const isDark = project.isDarkSurface;
@@ -52,7 +82,7 @@ export function SelectedWorkSection() {
                   backgroundColor: project.surfaceBgHex,
                   color: project.surfaceTextHex,
                 }}
-                className={`group flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300 hover:-translate-y-1 sm:p-6 ${
+                className={`work-card group flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300 hover:-translate-y-1 sm:p-6 ${
                   isDark ? 'border-[#F4F1EA]/15' : 'border-[#111317]/15'
                 }`}
               >
@@ -69,7 +99,8 @@ export function SelectedWorkSection() {
                       <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight">
                         {project.name}
                       </h3>
-                      <p className="mt-0.5 font-mono text-[10px] opacity-65">
+                      <p className="mt-0.5 text-xs font-medium opacity-80">{project.subtitle}</p>
+                      <p className="mt-0.5 font-mono text-[10px] opacity-60">
                         {project.year} · {project.status}
                       </p>
                     </div>
@@ -87,13 +118,14 @@ export function SelectedWorkSection() {
                     </button>
                   </div>
 
-                  <p className="mt-4 line-clamp-2 text-xs leading-relaxed opacity-85 sm:text-sm">
+                  {/* Concise Homepage Summary */}
+                  <p className="mt-4 text-xs leading-relaxed opacity-85 sm:text-sm">
                     {project.shortDescription}
                   </p>
 
-                  {/* Top Stack Pills */}
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {project.techStack.slice(0, 4).map((tech) => (
+                  {/* 3-5 Core Technologies */}
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {project.techStack.slice(0, 5).map((tech) => (
                       <span
                         key={tech}
                         className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
@@ -105,15 +137,10 @@ export function SelectedWorkSection() {
                         {tech}
                       </span>
                     ))}
-                    {project.techStack.length > 4 && (
-                      <span className="px-1.5 py-0.5 font-mono text-[10px] opacity-65">
-                        +{project.techStack.length - 4}
-                      </span>
-                    )}
                   </div>
                 </div>
 
-                {/* Equal Action Footer */}
+                {/* Action Footer */}
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-current/12 pt-4">
                   <Link
                     to={`/projects/${project.slug}`}
@@ -124,7 +151,7 @@ export function SelectedWorkSection() {
                         : 'bg-[#111317] text-[#F4F1EA] hover:bg-[#E85D2A] hover:text-[#0B0D10]'
                     }`}
                   >
-                    CASE STUDY
+                    READ MORE
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
 
@@ -164,7 +191,7 @@ export function SelectedWorkSection() {
           })}
         </div>
 
-        {/* Compact Bottom Band: Freelance Client Websites + 3 Archive Repos */}
+        {/* Bottom Band: Freelance Client Websites + 3 Additional Case Study Repositories */}
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-3xl border border-[#D9A441]/30 bg-[#14181F] p-6 lg:col-span-5">
             <div className="flex items-center justify-between font-mono text-[10px] font-semibold tracking-[0.2em] text-[#D9A441]">
@@ -205,43 +232,67 @@ export function SelectedWorkSection() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
-            {ARCHIVE_REPOS.map((repo) => (
-              <a
+            {ARCHIVE_PROJECTS.map((repo) => (
+              <div
                 key={repo.slug}
-                href={repo.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-cursor="OPEN"
                 className="group flex flex-col justify-between rounded-3xl border border-[#F4F1EA]/12 bg-[#14181F] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#E85D2A]"
               >
                 <div>
                   <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] text-[#E85D2A]">
                     <span>{repo.year}</span>
-                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    <span className="text-[#D9A441]">{repo.status}</span>
                   </div>
-                  <h4 className="mt-2.5 font-display text-xl font-bold text-[#F4F1EA]">
+                  <h4 className="mt-2.5 font-display text-lg font-bold text-[#F4F1EA]">
                     {repo.name}
                   </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#F4F1EA]/70">{repo.summary}</p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#D9A441]">{repo.subtitle}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/70">
+                    {repo.shortDescription}
+                  </p>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-1 border-t border-[#F4F1EA]/10 pt-3">
-                  {repo.techStack.map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-full bg-[#0B0D10] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
+                <div className="mt-4 space-y-3 border-t border-[#F4F1EA]/10 pt-3">
+                  <div className="flex flex-wrap gap-1">
+                    {repo.techStack.slice(0, 4).map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full bg-[#0B0D10] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      to={`/projects/${repo.slug}`}
+                      data-cursor="VIEW"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F4F1EA] px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.1em] text-[#0B0D10] transition hover:bg-[#E85D2A]"
                     >
-                      {t}
-                    </span>
-                  ))}
+                      READ MORE
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+
+                    <a
+                      href={repo.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor="OPEN"
+                      aria-label={`${repo.name} GitHub repository`}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#F4F1EA]/20 px-2.5 py-1.5 font-mono text-[10px] text-[#F4F1EA]/80 transition hover:border-[#D9A441] hover:text-[#F4F1EA]"
+                    >
+                      <Github className="h-3 w-3" />
+                      CODE
+                    </a>
+                  </div>
                 </div>
-              </a>
+              </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Quick Inspect Modal when clicking any project preview */}
+      {/* Quick Inspect Modal when clicking any project visual preview */}
       {inspectProject && (
         <div
           role="dialog"
@@ -277,18 +328,20 @@ export function SelectedWorkSection() {
 
             <div className="mt-5 space-y-4">
               <p className="text-sm leading-relaxed text-[#F4F1EA]/85">
-                {inspectProject.shortDescription}
+                {inspectProject.caseStudy.overview[0]}
               </p>
 
               <div className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4">
                 <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#E85D2A]">
-                  KEY FEATURES
+                  KEY SYSTEM MODULES
                 </p>
-                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#F4F1EA]/85">
-                  {inspectProject.features.map((f, idx) => (
+                <ul className="mt-2 space-y-2 text-xs leading-relaxed text-[#F4F1EA]/85">
+                  {inspectProject.caseStudy.keyFeatures.map((f, idx) => (
                     <li key={idx} className="flex gap-2">
                       <span className="text-[#D9A441]">•</span>
-                      <span>{f}</span>
+                      <span>
+                        <strong className="text-[#F4F1EA]">{f.title}:</strong> {f.detail}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -300,7 +353,7 @@ export function SelectedWorkSection() {
                   onClick={() => setInspectProject(null)}
                   className="inline-flex items-center gap-2 rounded-full bg-[#E85D2A] px-5 py-2.5 font-mono text-xs font-semibold text-[#0B0D10] hover:bg-[#D9A441]"
                 >
-                  OPEN FULL CASE STUDY
+                  READ MORE // FULL CASE STUDY
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 {inspectProject.demoVideoUrl && (

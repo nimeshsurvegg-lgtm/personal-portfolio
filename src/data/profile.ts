@@ -64,7 +64,7 @@ export const PROFILE: ProfileConfig = {
   headlineLines: ['ENGINEERING', 'IDEAS INTO', 'REALITY.'],
   highlightWord: 'IDEAS',
   heroSummary:
-    'Exploring technology. Building software. Turning ideas into experiences.',
+    'Computer Engineering undergraduate building full-stack applications, AI-powered platforms and interactive software experiences. I enjoy turning complex ideas into practical solutions through engineering, experimentation and continuous learning.',
   portraitUrl: '/nimesh-profile.jpg',
   resumePdfUrl: '/Nimesh_Surve_Resume.pdf',
   location: 'Mumbai, Maharashtra',
@@ -77,13 +77,15 @@ export const PROFILE: ProfileConfig = {
   contactEndpoint: '',
   resumeSummary:
     'Second-year Computer Engineering student working with Java, Python, C/C++, and full-stack web concepts. Experienced in delivering business websites through freelance development and building applications in competitive hackathons. Seeking opportunities in Software Engineering and Cloud Computing.',
-  aboutHeadline: 'THE PERSON BEHIND THE CODE.',
+  aboutHeadline: 'BEYOND THE CODE.',
   aboutQuote:
-    'I value continuous learning, thorough technical documentation, and shipping software that actually holds up outside a slide deck.',
+    'I believe the best way to understand technology is to build with it.',
   aboutParagraphs: [
-    'I am a second-year B.Tech Computer Engineering student at Xavier Institute of Engineering, Mahim, Mumbai (CGPA 8.55), drawn to the intersection of software engineering, applied AI, and interactive web technology.',
-    'Long before building multi-tenant placement platforms or WebGL 3D environmental twins in competitive hackathons like Hackdevengers 1.0 and Pixxel 2.0, I started by shipping 3 responsive freelance business websites for local Mumbai clients in 2023—handling everything from requirement gathering to Hostinger deployment.',
-    'Today, my GitHub repositories span Java, Python, C/C++, TypeScript, React, FastAPI, Node.js, and Three.js—driven by a simple habit: learn fast by building complete systems.',
+    "I'm Nimesh Surve, a Computer Engineering undergraduate at Xavier Institute of Engineering, Mumbai.",
+    'My interests lie at the intersection of software engineering, full-stack development and applied AI. I enjoy taking an idea from an initial concept to a working application — understanding the problem, designing the solution, developing the system and making it accessible through deployment.',
+    'My journey has progressed from developing WordPress websites for local businesses to building more complex applications involving frontend interfaces, backend services, databases, authentication and interactive technologies.',
+    "Through independent projects and hackathons, I've explored different engineering challenges — from academic writing and campus placement systems to environmental monitoring and AI-assisted career development.",
+    'I believe the best way to understand technology is to build with it. I continuously experiment with new tools, strengthen my engineering fundamentals and work towards becoming a well-rounded software engineer.',
   ],
   education: [
     {
@@ -148,24 +150,24 @@ export const PROFILE: ProfileConfig = {
   beyondScreen: [
     {
       index: '01',
-      tag: 'DOCUMENTATION',
+      tag: 'SPECS & DOCS',
       title: 'Writing Clear Engineering Specs',
       description:
-        'As reflected across both my resume and repositories (with dedicated API, database schema, and audit docs), I treat technical documentation as part of the engineering craft.',
+        'I value clear technical documentation because good engineering involves more than writing code. Understanding requirements, structuring APIs and documenting implementation decisions makes software easier to develop and maintain.',
     },
     {
       index: '02',
-      tag: 'HACKATHONS',
+      tag: 'EXECUTION',
       title: 'Building Under Pressure',
       description:
-        'Competitive sprints like Hackdevengers 1.0 and Pixxel 2.0 (9th Place, Tied) push me to turn ambitious ideas—like 3D climate twins or anti-paste editors—into live demos quickly.',
+        'Hackathons and time-constrained projects have helped me explore rapid prototyping, prioritization and practical problem-solving.',
     },
     {
       index: '03',
-      tag: 'EXPLORATION',
+      tag: 'ARCHITECTURE',
       title: 'Cloud & Systems Direction',
       description:
-        'Currently strengthening core Computer Engineering fundamentals alongside Software Engineering and Cloud Computing concepts to bridge classroom theory with production software.',
+        "I'm continuing to strengthen my understanding of backend systems, application architecture, deployment and cloud technologies.",
     },
   ],
 };

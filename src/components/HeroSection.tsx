@@ -172,7 +172,7 @@ export function HeroSection({ ready }: HeroSectionProps) {
             </h1>
 
             <div ref={subRowRef} className="mt-6 max-w-2xl">
-              <p className="font-serif text-xl italic leading-relaxed text-[#F4F1EA]/85 sm:text-2xl">
+              <p className="font-serif text-lg italic leading-relaxed text-[#F4F1EA]/85 sm:text-xl">
                 {PROFILE.heroSummary}
               </p>
 

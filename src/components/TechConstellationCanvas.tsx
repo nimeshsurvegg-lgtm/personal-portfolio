@@ -88,23 +88,34 @@ export function TechConstellationCanvas({
     const buildBodies = (): SkillBody[] => {
       const list = itemsRef.current;
       const compact = width < 520;
+      const dense = list.length > 18;
       const minDim = Math.min(width, height);
       return list.map((item, idx) => {
         const ringFactor = item.orbitRing === 1 ? 0.22 : item.orbitRing === 2 ? 0.34 : 0.43;
-        const orbitDist = Math.max(58, minDim * ringFactor);
+        const orbitDist = Math.max(54, minDim * ringFactor);
         const angle = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI * 0.5;
         const isLang = item.category === 'Programming Languages';
-        const isLongLabel = item.name.length > 15;
+        const isLongLabel = item.name.length > 12;
         const baseRadius = compact
-          ? isLongLabel
-            ? 30
+          ? dense
+            ? isLongLabel
+              ? 24
+              : 20
+            : isLongLabel
+            ? 29
             : isLang
             ? 26
             : 25
+          : dense
+          ? isLongLabel
+            ? 34
+            : isLang
+            ? 31
+            : 29
           : isLongLabel
-          ? 41
+          ? 39
           : isLang
-          ? 36
+          ? 35
           : 33;
         return {
           item,

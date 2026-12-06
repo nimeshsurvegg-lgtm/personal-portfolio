@@ -1,26 +1,27 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowLeft,
+  ArrowRight,
   Award,
-  Briefcase,
   CheckCircle2,
   Compass,
   ExternalLink,
   FileDown,
   Github,
-  GraduationCap,
   Linkedin,
   Mail,
-  Sparkles,
   Wrench,
   X,
 } from 'lucide-react';
 import { ContactFormCard } from '../components/ContactFormCard';
+import { JOURNEY_MILESTONES } from '../data/journey';
 import { PROFILE } from '../data/profile';
 import { TECH_STACK } from '../data/techStack';
 import {
-  CAREER_AMBITIONS,
   getProjectForLandmark,
   SKILL_CHALLENGE_QUESTIONS,
+  UNIVERSE_WELCOME,
   type WorldLandmark,
 } from './voxelData';
 
@@ -30,9 +31,20 @@ interface LandmarkModalProps {
   onChallengeComplete?: () => void;
 }
 
+const SKILL_KINGDOM_CATEGORIES = [
+  'Programming Languages',
+  'Frontend',
+  'Backend',
+  'Databases',
+  'Interactive Technologies',
+  'Tools',
+] as const;
+
 export function LandmarkModal({ landmark, onClose, onChallengeComplete }: LandmarkModalProps) {
-  const project = landmark.kind === 'project' ? getProjectForLandmark(landmark.projectSlug) : undefined;
+  const project =
+    landmark.kind === 'project' ? getProjectForLandmark(landmark.projectSlug) : undefined;
   const [skillTab, setSkillTab] = useState<'skills' | 'challenge'>('skills');
+  const [selectedSkillCategory, setSelectedSkillCategory] = useState<string>('All');
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [challengeSubmitted, setChallengeSubmitted] = useState(false);
 
@@ -40,12 +52,17 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
     challengeSubmitted &&
     SKILL_CHALLENGE_QUESTIONS.every((q, idx) => answers[idx] === q.answerIndex);
 
+  const filteredSkills =
+    selectedSkillCategory === 'All'
+      ? TECH_STACK
+      : TECH_STACK.filter((s) => s.category === selectedSkillCategory);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={landmark.title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/80 p-4 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/82 p-4 backdrop-blur-md sm:p-6"
     >
       <div className="relative max-h-[88vh] w-full max-w-3xl overflow-y-auto overflow-x-hidden rounded-3xl border border-[#F4F1EA]/20 bg-[#14181F] p-5 pr-6 text-[#F4F1EA] shadow-2xl sm:p-8">
         {/* Header */}
@@ -86,14 +103,13 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                 />
                 <div>
                   <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#E85D2A]">
-                    NIMESH SURVE
+                    {PROFILE.name.toUpperCase()} · {PROFILE.location.toUpperCase()}
                   </p>
-                  <p className="mt-1 font-display text-2xl font-bold">Welcome to my digital world.</p>
-                  <p className="mt-1 font-mono text-xs text-[#D9A441]">
-                    Computer Engineering Student | Developer | AI Enthusiast
+                  <p className="mt-1 font-display text-xl font-bold sm:text-2xl">
+                    {UNIVERSE_WELCOME.heading}
                   </p>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#F4F1EA]/80">
-                    {PROFILE.resumeSummary}
+                  <p className="mt-2 text-sm leading-relaxed text-[#F4F1EA]/80">
+                    {UNIVERSE_WELCOME.subheading}
                   </p>
                 </div>
               </div>
@@ -101,13 +117,13 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
               <div className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10]/70 p-5">
                 <p className="flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.18em] text-[#D9A441]">
                   <Compass className="h-4 w-4 text-[#E85D2A]" />
-                  EXPLORATION GUIDE
+                  UNIVERSE DISTRICTS
                 </p>
                 <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-[#F4F1EA]/80 sm:grid-cols-2">
-                  <li>• North: Project City &amp; Contact Beacon</li>
-                  <li>• East: The Skill Forge &amp; Career Portal</li>
-                  <li>• South-West: Academic Campus (XIE &amp; Colleges)</li>
-                  <li>• South: Achievement Hall &amp; Trophies</li>
+                  <li>• North: Engineering City &amp; 6 Project Islands</li>
+                  <li>• Far North: Contact Observatory Tower</li>
+                  <li>• East: Skill Kingdom (5 Tech Citadels)</li>
+                  <li>• West / South: Journey Path &amp; Timeline</li>
                 </ul>
               </div>
             </>
@@ -129,50 +145,20 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                 )}
               </div>
 
-              <p className="text-sm leading-relaxed text-[#F4F1EA]/85 sm:text-base">
+              {/* Concise description synced cleanly with homepage (no case study duplication inside world) */}
+              <p className="text-sm leading-relaxed text-[#F4F1EA]/88 sm:text-base">
                 {project.shortDescription}
               </p>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4">
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#E85D2A]">
-                    PROBLEM IT SOLVES
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/80">{project.problem}</p>
-                </div>
-                <div className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4">
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#D9A441]">
-                    MY CONTRIBUTION
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/80">
-                    {project.verifiedScope}
-                  </p>
-                </div>
-              </div>
-
               <div>
                 <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#D9A441]">
-                  MAIN FEATURES
+                  KEY TECHNOLOGIES
                 </p>
-                <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#F4F1EA]/85 sm:text-sm">
-                  {project.features.map((feat, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="text-[#E85D2A]">•</span>
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#D9A441]">
-                  TECHNOLOGY STACK
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2.5 flex flex-wrap gap-2">
                   {project.techStack.map((t) => (
                     <span
                       key={t}
-                      className="rounded-full border border-[#F4F1EA]/15 bg-[#0B0D10] px-3 py-1 font-mono text-xs"
+                      className="rounded-full border border-[#F4F1EA]/15 bg-[#0B0D10] px-3 py-1 font-mono text-xs text-[#F4F1EA]"
                     >
                       {t}
                     </span>
@@ -181,26 +167,33 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
               </div>
 
               <div className="flex flex-wrap gap-3 border-t border-[#F4F1EA]/12 pt-5">
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F4F1EA] px-5 py-2.5 font-mono text-xs font-semibold text-[#0B0D10] transition hover:bg-[#E85D2A]"
+                <Link
+                  to={`/projects/${project.slug}`}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#E85D2A] px-5 py-2.5 font-mono text-xs font-semibold text-[#0B0D10] transition hover:bg-[#D9A441]"
                 >
-                  <Github className="h-4 w-4" />
-                  GITHUB REPOSITORY
-                </a>
+                  EXPLORE CASE STUDY
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
                 {project.liveUrl && (
                   <a
                     href={project.liveUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#E85D2A] px-5 py-2.5 font-mono text-xs font-semibold text-[#0B0D10] transition hover:bg-[#D9A441]"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#D9A441]/45 bg-[#0B0D10] px-5 py-2.5 font-mono text-xs font-semibold text-[#D9A441] transition hover:border-[#E85D2A]"
                   >
-                    LIVE WEBSITE
+                    LIVE PROJECT
                     <ExternalLink className="h-4 w-4" />
                   </a>
                 )}
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F1EA]/25 bg-[#0B0D10] px-5 py-2.5 font-mono text-xs font-semibold text-[#F4F1EA] transition hover:border-[#E85D2A]"
+                >
+                  <Github className="h-4 w-4" />
+                  GITHUB
+                </a>
               </div>
             </>
           )}
@@ -210,7 +203,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-mono text-xs text-[#D9A441]">
                   <Wrench className="h-4 w-4 text-[#E85D2A]" />
-                  <span>Verified Resume Skills &amp; Summit Challenge</span>
+                  <span>Explore all 5 Skill Kingdom Domains &amp; Challenge</span>
                 </div>
                 <div className="flex gap-1.5 rounded-full border border-[#F4F1EA]/15 bg-[#0B0D10] p-1 font-mono text-[10px]">
                   <button
@@ -222,7 +215,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                         : 'text-[#F4F1EA]/75 hover:text-[#F4F1EA]'
                     }`}
                   >
-                    TECH TERMINALS
+                    TECH KINGDOM
                   </button>
                   <button
                     type="button"
@@ -233,45 +226,64 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                         : 'text-[#F4F1EA]/75 hover:text-[#F4F1EA]'
                     }`}
                   >
-                    SKILL CHALLENGE
+                    QUIZ CHALLENGE
                   </button>
                 </div>
               </div>
 
               {skillTab === 'skills' ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {TECH_STACK.map((skill) => (
-                    <div
-                      key={skill.id}
-                      className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-display text-lg font-bold text-[#F4F1EA]">
-                          {skill.name}
-                        </span>
-                        <span className="font-mono text-[9px] text-[#E85D2A]">
-                          {skill.category.toUpperCase()}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-[#F4F1EA]/75">{skill.role}</p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {skill.usedIn.map((u) => (
-                          <span
-                            key={u.label}
-                            className="rounded bg-[#14181F] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
-                          >
-                            {u.label}
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['All', ...SKILL_KINGDOM_CATEGORIES].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSelectedSkillCategory(cat)}
+                        className={`rounded-full border px-3 py-1 font-mono text-[10px] transition ${
+                          selectedSkillCategory === cat
+                            ? 'border-[#E85D2A] bg-[#E85D2A] font-semibold text-[#0B0D10]'
+                            : 'border-[#F4F1EA]/15 bg-[#0B0D10] text-[#F4F1EA]/75 hover:border-[#D9A441]'
+                        }`}
+                      >
+                        {cat.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {filteredSkills.map((skill) => (
+                      <div
+                        key={skill.id}
+                        className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-lg font-bold text-[#F4F1EA]">
+                            {skill.name}
                           </span>
-                        ))}
+                          <span className="font-mono text-[9px] text-[#E85D2A]">
+                            {skill.category.toUpperCase()}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#F4F1EA]/75">{skill.role}</p>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {skill.usedIn.map((u) => (
+                            <span
+                              key={u.label}
+                              className="rounded bg-[#14181F] px-2 py-0.5 font-mono text-[10px] text-[#D9A441]"
+                            >
+                              {u.label}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </>
               ) : (
                 <div className="space-y-4">
                   <p className="font-mono text-xs text-[#F4F1EA]/75">
                     Answer all {SKILL_CHALLENGE_QUESTIONS.length} verified engineering questions to
-                    complete the Skill Mountains Challenge.
+                    complete the Skill Kingdom Summit Challenge.
                   </p>
                   {SKILL_CHALLENGE_QUESTIONS.map((item, qIdx) => {
                     const selected = answers[qIdx];
@@ -338,7 +350,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                     {allCorrect && (
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#6ee7b7]">
                         <CheckCircle2 className="h-4 w-4" />
-                        Skill Challenge Completed!
+                        Skill Kingdom Challenge Completed!
                       </span>
                     )}
                   </div>
@@ -347,90 +359,30 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
             </>
           )}
 
-          {landmark.kind === 'campus' && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 font-mono text-xs text-[#D9A441]">
-                <GraduationCap className="h-4 w-4 text-[#E85D2A]" />
-                <span>VERIFIED ACADEMIC JOURNEY</span>
-              </div>
-              {PROFILE.education.map((edu) => (
-                <div
-                  key={edu.institution}
-                  className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-xl font-bold text-[#F4F1EA]">
-                      {edu.institution}
-                    </h3>
-                    <span className="rounded-full bg-[#2D6A4F]/25 px-3 py-1 font-mono text-xs font-semibold text-[#6ee7b7]">
-                      {edu.metric}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-[#E85D2A]">{edu.degree}</p>
-                  <p className="mt-1 font-mono text-xs text-[#F4F1EA]/65">
-                    {edu.location} · {edu.period}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {landmark.kind === 'achievements' && (
+          {landmark.kind === 'journey' && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 font-mono text-xs text-[#D9A441]">
                 <Award className="h-4 w-4 text-[#E85D2A]" />
-                <span>VERIFIED HACKATHONS &amp; DELIVERY MILESTONES</span>
+                <span>VERIFIED EDUCATION, FREELANCE &amp; HACKATHON TIMELINE</span>
               </div>
-              <div className="rounded-2xl border border-[#D9A441]/35 bg-[#0B0D10] p-5">
-                <p className="font-mono text-[10px] text-[#D9A441]">AUGUST 2026 · PIXXEL 2.0 HACKATHON</p>
-                <h3 className="mt-1 font-display text-2xl font-bold">
-                  Aegis – Sustainable Enviro · 9th Place (Tied)
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/80">
-                  Built a Three.js WebGL 3D Living City &amp; Earth Pulse environmental twin with a
-                  Digital Green Passport, Leaflet Recycling Discovery Map, and 4-in-1 game zone.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#E85D2A]/35 bg-[#0B0D10] p-5">
-                <p className="font-mono text-[10px] text-[#E85D2A]">AUGUST 2026 · HACKDEVENGERS 1.0</p>
-                <h3 className="mt-1 font-display text-2xl font-bold">
-                  WriteUp Pro – Smart Academic Workspace
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/80">
-                  Engineered a full-stack React, TypeScript, and FastAPI anti-paste academic editor
-                  with keystroke-burst telemetry, vector canvas, and ReportLab A4 PDF exports.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#F4F1EA]/15 bg-[#0B0D10] p-5">
-                <p className="font-mono text-[10px] text-[#6ee7b7]">2023 · FREELANCE WEB DEVELOPER</p>
-                <h3 className="mt-1 font-display text-2xl font-bold">
-                  3 Responsive WordPress Business Websites Delivered
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/80">
-                  Delivered production business websites for local Mumbai clients including Samartha
-                  Enterprises and Siddhi Computer System (siddhicomputersystem.com).
-                </p>
-              </div>
-            </div>
-          )}
-
-          {landmark.kind === 'career' && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 font-mono text-xs text-[#38bdf8]">
-                <Sparkles className="h-4 w-4" />
-                <span>{CAREER_AMBITIONS.headline.toUpperCase()}</span>
-              </div>
-              <p className="rounded-xl border border-[#38bdf8]/25 bg-[#0B0D10] px-4 py-3 font-mono text-xs text-[#F4F1EA]/80">
-                {CAREER_AMBITIONS.disclaimer}
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {CAREER_AMBITIONS.interests.map((interest) => (
+              <div className="space-y-3">
+                {JOURNEY_MILESTONES.map((step) => (
                   <div
-                    key={interest}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#F4F1EA]/12 bg-[#0B0D10] px-4 py-3 text-sm"
+                    key={step.id}
+                    className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10] p-4"
                   >
-                    <Briefcase className="h-4 w-4 shrink-0 text-[#38bdf8]" />
-                    <span>{interest}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#E85D2A]">
+                        {step.period} · {step.kind}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#D9A441]">{step.subtitle}</span>
+                    </div>
+                    <h3 className="mt-1 font-display text-lg font-bold text-[#F4F1EA]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#F4F1EA]/78">
+                      {step.description}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -474,16 +426,26 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                     <p className="font-mono text-xs">github.com/{PROFILE.githubUsername}</p>
                   </div>
                 </a>
+                <Link
+                  to="/"
+                  className="flex items-center gap-3 rounded-2xl border border-[#38BDF8]/40 bg-[#0B0D10] p-4 transition hover:border-[#E85D2A]"
+                >
+                  <ArrowLeft className="h-5 w-5 text-[#38BDF8]" />
+                  <div>
+                    <p className="font-mono text-[10px] text-[#38BDF8]">PORTFOLIO</p>
+                    <p className="font-mono text-xs">Return to Main Portfolio</p>
+                  </div>
+                </Link>
+              </div>
+
+              <div className="flex justify-end">
                 <a
                   href={PROFILE.resumePdfUrl}
                   download="Nimesh_Surve_Resume.pdf"
-                  className="flex items-center gap-3 rounded-2xl border border-[#D9A441]/35 bg-[#0B0D10] p-4 transition hover:border-[#E85D2A]"
+                  className="inline-flex items-center gap-2 font-mono text-xs text-[#D9A441] hover:underline"
                 >
-                  <FileDown className="h-5 w-5 text-[#D9A441]" />
-                  <div>
-                    <p className="font-mono text-[10px] text-[#D9A441]">RESUME</p>
-                    <p className="font-mono text-xs">Download PDF</p>
-                  </div>
+                  <FileDown className="h-4 w-4" />
+                  Download Resume PDF
                 </a>
               </div>
 

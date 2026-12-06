@@ -90,7 +90,7 @@ export function ProjectVisual({ project, compact = false }: ProjectVisualProps) 
             <span className="text-[#E85D2A]">AffineTransform</span> Shear
           </div>
           <div className={`rounded-lg border px-2.5 py-1.5 ${blockClass}`}>
-            <span className="text-[#D9A441]">4 Paper</span> + 3 Inks
+            <span className="text-[#D9A441]">11 Paper</span> Presets + Ink
           </div>
         </div>
       </>,
@@ -148,7 +148,7 @@ export function ProjectVisual({ project, compact = false }: ProjectVisualProps) 
         <div className="space-y-2 font-mono text-[10px]">
           <div className={`rounded-xl border p-3 ${blockClass}`}>
             <p className="font-semibold text-[#E85D2A]">BURST &amp; CLIPBOARD INTERCEPT</p>
-            <p className="mt-1 opacity-75">Immutable faculty authorship audit logs</p>
+            <p className="mt-1 opacity-75">Client writing-event &amp; similarity logs</p>
           </div>
           <div className="grid grid-cols-3 gap-1.5 text-center">
             {[
@@ -176,15 +176,15 @@ export function ProjectVisual({ project, compact = false }: ProjectVisualProps) 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-[#D9A441]">
           <span>AI CAREER OS</span>
           <span className="rounded-full bg-[#D9A441]/15 px-2.5 py-0.5 text-[#D9A441]">
-            16 WORKSPACES
+            22 VIEWS
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
           {[
-            ['Astra AI', 'Gemini Diagnostic'],
-            ['V8 Sandbox', 'Runtime Budgets'],
+            ['Research Agent', 'Gemini + Tavily'],
+            ['Coding Lab', 'JS Test Checks'],
             ['Core CS Lab', 'CPU · B-Tree · TCP'],
-            ['Skill Passport', 'ScamShield Guard'],
+            ['Career Flow', 'Passport & ScamShield'],
           ].map(([title, sub]) => (
             <div key={title} className={`rounded-xl border p-2.5 ${blockClass}`}>
               <p className="font-semibold text-[#F4F1EA]">{title}</p>
@@ -202,7 +202,7 @@ export function ProjectVisual({ project, compact = false }: ProjectVisualProps) 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-[#E85D2A]">
           <span>42-TABLE SQLITE</span>
           <span className="rounded-full bg-[#E85D2A]/15 px-2.5 py-0.5 text-[#E85D2A]">
-            SHA-256 + ED25519
+            SHA-256 AUDIT LEDGER
           </span>
         </div>
         <div className="space-y-2 font-mono text-[10px]">

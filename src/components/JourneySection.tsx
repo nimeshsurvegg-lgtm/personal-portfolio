@@ -8,6 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 export function JourneySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const spineRef = useRef<HTMLDivElement>(null);
+  const beaconRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +28,11 @@ export function JourneySection() {
               start: 'top 65%',
               end: 'bottom 75%',
               scrub: 0.6,
+              onUpdate: (self) => {
+                if (beaconRef.current) {
+                  beaconRef.current.style.top = `${(self.progress * 100).toFixed(2)}%`;
+                }
+              },
             },
           }
         );
@@ -88,13 +94,13 @@ export function JourneySection() {
             <span className="font-mono text-xs font-semibold tracking-[0.24em] text-[#E85D2A]">
               04 // EXPERIENCE &amp; JOURNEY
             </span>
-            <h2 className="mt-2 font-display text-4xl font-extrabold leading-[0.94] tracking-tight text-[#F4F1EA] sm:text-6xl lg:text-7xl">
-              ACADEMIC &amp; BUILD TIMELINE
+            <h2 className="mt-2 font-display text-[clamp(1.55rem,6.8vw,3.75rem)] font-extrabold leading-[0.94] tracking-tight text-[#F4F1EA] sm:text-6xl lg:text-7xl">
+              MY ENGINEERING JOURNEY
             </h2>
           </div>
           <p className="max-w-md text-sm text-[#F4F1EA]/70">
-            Chronological record spanning secondary schooling, freelance client web delivery,
-            Computer Engineering at XIE Mumbai, and 2026 hackathon &amp; GitHub builds.
+            From early development experiments to building full-stack applications, each stage of my
+            journey has expanded the way I approach software and problem-solving.
           </p>
         </div>
 
@@ -107,6 +113,11 @@ export function JourneySection() {
             ref={spineRef}
             aria-hidden="true"
             className="absolute bottom-2 left-2.5 top-2 w-[2px] origin-top bg-gradient-to-b from-[#E85D2A] to-[#D9A441] sm:left-4"
+          />
+          <div
+            ref={beaconRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[6px] top-0 z-10 h-3 w-3 -translate-y-1/2 rounded-full bg-[#D9A441] shadow-[0_0_14px_rgba(232,93,42,0.9)] ring-2 ring-[#E85D2A] sm:left-[12px]"
           />
 
           <div className="space-y-7">

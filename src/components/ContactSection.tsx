@@ -30,14 +30,18 @@ export function ContactSection() {
               07 // CONTACT
             </span>
             <KineticText
-              text="LET'S BUILD SOMETHING EXTRAORDINARY."
-              accentWord="EXTRAORDINARY"
+              text="LET'S BUILD SOMETHING MEANINGFUL."
+              accentWord="MEANINGFUL"
               className="mt-2 font-display text-[clamp(1.4rem,4.4vw,2.5rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-[#111317] lg:text-[clamp(1.5rem,2.2vw,2.05rem)]"
             />
 
             <p className="mt-5 text-sm leading-relaxed text-[#525866] sm:text-base">
-              Seeking opportunities in Software Engineering and Cloud Computing, and open to
-              collaborations, internships, and technical builds.
+              I&apos;m open to software engineering internships, full-stack development
+              opportunities, applied AI collaborations and interesting technical projects.
+            </p>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#525866] sm:text-base">
+              If you&apos;re working on an interesting idea, looking for a developer to collaborate
+              with or would simply like to connect, feel free to reach out.
             </p>
 
             <div className="mt-8 space-y-3">

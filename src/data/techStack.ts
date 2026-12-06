@@ -1,14 +1,17 @@
 export type TechCategory =
   | 'All'
   | 'Programming Languages'
-  | 'Tools & Technologies'
-  | 'Core Competencies';
+  | 'Frontend'
+  | 'Backend'
+  | 'Databases'
+  | 'Interactive Technologies'
+  | 'Tools';
 
 export interface TechItem {
   id: string;
   name: string;
   category: Exclude<TechCategory, 'All'>;
-  source: 'Resume';
+  source: string;
   role: string;
   usedIn: { label: string; slug?: string }[];
   orbitRing: 1 | 2 | 3;
@@ -17,21 +20,24 @@ export interface TechItem {
 export const TECH_CATEGORIES: TechCategory[] = [
   'All',
   'Programming Languages',
-  'Tools & Technologies',
-  'Core Competencies',
+  'Frontend',
+  'Backend',
+  'Databases',
+  'Interactive Technologies',
+  'Tools',
 ];
 
 export const TECH_STACK: TechItem[] = [
-  // Programming Languages (Resume)
+  // Programming Languages
   {
     id: 'java',
     name: 'Java',
     category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Object-oriented programming, desktop tooling, and procedural graphics coursework & projects.',
+    source: 'Academic & Repositories',
+    role: 'Object-oriented programming, desktop interfaces, graphics rendering, and multithreaded algorithms.',
     usedIn: [
       { label: 'Text to Handwritten', slug: 'text-to-handwritten' },
-      { label: 'Plagiarism Detector Pro' },
+      { label: 'Plagiarism Detector Pro', slug: 'plagiarism-detector' },
     ],
     orbitRing: 1,
   },
@@ -39,11 +45,11 @@ export const TECH_STACK: TechItem[] = [
     id: 'python',
     name: 'Python',
     category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Backend scripting, APIs, and hackathon prototyping.',
+    source: 'Academic & Repositories',
+    role: 'Backend REST APIs, Pydantic validation, automated tests, and PDF document generation.',
     usedIn: [
       { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
-      { label: 'BusPass' },
+      { label: 'BusPass', slug: 'bus-pass-management' },
     ],
     orbitRing: 1,
   },
@@ -51,8 +57,8 @@ export const TECH_STACK: TechItem[] = [
     id: 'c',
     name: 'C',
     category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Foundational systems programming, pointers, and structured problem solving in B.Tech Computer Engineering.',
+    source: 'Academic Coursework',
+    role: 'Foundational procedural programming, memory fundamentals, and problem-solving coursework.',
     usedIn: [{ label: 'B.Tech Computer Engineering' }],
     orbitRing: 1,
   },
@@ -60,7 +66,7 @@ export const TECH_STACK: TechItem[] = [
     id: 'cpp',
     name: 'C++',
     category: 'Programming Languages',
-    source: 'Resume',
+    source: 'Academic Coursework',
     role: 'Data structures, algorithms, and object-oriented programming coursework.',
     usedIn: [{ label: 'B.Tech Computer Engineering' }],
     orbitRing: 1,
@@ -69,132 +75,233 @@ export const TECH_STACK: TechItem[] = [
     id: 'javascript',
     name: 'JavaScript',
     category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Interactive frontend logic, web prototypes, and hackathon builds.',
+    source: 'Repositories & Prototypes',
+    role: 'Browser interactivity, modular frontend logic, and Node.js server endpoints.',
     usedIn: [
-      { label: 'Aegis 3.0', slug: 'aegis-sustainable-enviro' },
-      { label: 'MumbAIR', slug: 'mumbair-prototype' },
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
       { label: 'Agentic Placement', slug: 'agentic-placement-intelligence' },
+      { label: 'MumbAIR', slug: 'mumbair-prototype' },
     ],
     orbitRing: 1,
+  },
+
+  // Frontend
+  {
+    id: 'react',
+    name: 'React',
+    category: 'Frontend',
+    source: 'Full-Stack Repositories',
+    role: 'Component-driven interfaces, role-based workspaces, and single-page applications.',
+    usedIn: [
+      { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
+      { label: 'Ascendr.AI', slug: 'ascendr-ai' },
+      { label: 'BusPass', slug: 'bus-pass-management' },
+    ],
+    orbitRing: 2,
+  },
+  {
+    id: 'typescript',
+    name: 'TypeScript',
+    category: 'Frontend',
+    source: 'Full-Stack Repositories',
+    role: 'Typed client interfaces, shared state contracts, and Node.js API modules.',
+    usedIn: [
+      { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
+      { label: 'Ascendr.AI', slug: 'ascendr-ai' },
+      { label: 'Handwrite Studio UI', slug: 'text-to-handwritten' },
+    ],
+    orbitRing: 2,
   },
   {
     id: 'html',
     name: 'HTML',
-    category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Semantic document structure and responsive web interfaces.',
+    category: 'Frontend',
+    source: 'Web Builds & Prototypes',
+    role: 'Semantic markup and browser structure across web applications and single-file prototypes.',
     usedIn: [
-      { label: 'Aegis 3.0', slug: 'aegis-sustainable-enviro' },
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
       { label: 'MumbAIR', slug: 'mumbair-prototype' },
-      { label: 'SkinIQ Prototype' },
+      { label: 'SkinIQ', slug: 'skiniq-prototype' },
     ],
-    orbitRing: 1,
+    orbitRing: 2,
   },
   {
-    id: 'sql-basic',
-    name: 'SQL (Basic)',
-    category: 'Programming Languages',
-    source: 'Resume',
-    role: 'Basic relational querying and table modeling across academic and hackathon projects.',
+    id: 'css',
+    name: 'CSS',
+    category: 'Frontend',
+    source: 'Web Builds & Prototypes',
+    role: 'Responsive layouts, Tailwind utility styling, and adaptive mobile interfaces.',
+    usedIn: [
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
+      { label: 'MumbAIR', slug: 'mumbair-prototype' },
+      { label: 'SkinIQ', slug: 'skiniq-prototype' },
+    ],
+    orbitRing: 2,
+  },
+
+  // Backend
+  {
+    id: 'fastapi',
+    name: 'FastAPI',
+    category: 'Backend',
+    source: 'WriteUp Pro Backend',
+    role: 'Structured Python API endpoints with Pydantic validation and JWT Bearer authorization.',
+    usedIn: [{ label: 'WriteUp Pro', slug: 'writeuppro-antipaste' }],
+    orbitRing: 2,
+  },
+  {
+    id: 'nodejs',
+    name: 'Node.js',
+    category: 'Backend',
+    source: 'Backend Repositories',
+    role: 'Server runtimes, REST handlers, cryptographic hashing, and static/prototype tooling.',
+    usedIn: [
+      { label: 'Agentic Placement', slug: 'agentic-placement-intelligence' },
+      { label: 'Ascendr.AI', slug: 'ascendr-ai' },
+      { label: 'MumbAIR', slug: 'mumbair-prototype' },
+    ],
+    orbitRing: 2,
+  },
+  {
+    id: 'express',
+    name: 'Express',
+    category: 'Backend',
+    source: 'Backend Repositories',
+    role: 'HTTP routing, cookie/JWT middleware, rate limiting, and API integration.',
+    usedIn: [
+      { label: 'Agentic Placement', slug: 'agentic-placement-intelligence' },
+      { label: 'Ascendr.AI', slug: 'ascendr-ai' },
+    ],
+    orbitRing: 2,
+  },
+  {
+    id: 'flask',
+    name: 'Flask',
+    category: 'Backend',
+    source: 'BusPass Backend',
+    role: 'Lightweight Python REST service handling OTP verification and pass management.',
+    usedIn: [{ label: 'BusPass', slug: 'bus-pass-management' }],
+    orbitRing: 2,
+  },
+
+  // Databases
+  {
+    id: 'sql',
+    name: 'SQL',
+    category: 'Databases',
+    source: 'Academic & Relational Schemas',
+    role: 'Relational table modeling, foreign keys, and parameterized persistence queries.',
     usedIn: [
       { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
       { label: 'Agentic Placement', slug: 'agentic-placement-intelligence' },
     ],
-    orbitRing: 1,
+    orbitRing: 3,
+  },
+  {
+    id: 'sqlite',
+    name: 'SQLite',
+    category: 'Databases',
+    source: 'Backend Repositories',
+    role: 'Embedded transactional storage powering multi-role workflows and audit ledgers.',
+    usedIn: [
+      { label: 'Agentic Placement', slug: 'agentic-placement-intelligence' },
+      { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
+      { label: 'BusPass', slug: 'bus-pass-management' },
+    ],
+    orbitRing: 3,
+  },
+  {
+    id: 'postgresql',
+    name: 'PostgreSQL',
+    category: 'Databases',
+    source: 'Architecture & Schema Design',
+    role: 'Target relational schema design with Row-Level Security policies for cloud persistence.',
+    usedIn: [{ label: 'MumbAIR Schema Design', slug: 'mumbair-prototype' }],
+    orbitRing: 3,
   },
 
-  // Tools & Technologies (Resume)
+  // Interactive Technologies
+  {
+    id: 'threejs',
+    name: 'Three.js',
+    category: 'Interactive Technologies',
+    source: '3D Web Builds',
+    role: 'Interactive 3D scene rendering, instanced geometry, lighting, and spatial exploration.',
+    usedIn: [
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
+      { label: "Nimesh's Digital Universe" },
+    ],
+    orbitRing: 3,
+  },
+  {
+    id: 'webgl',
+    name: 'WebGL',
+    category: 'Interactive Technologies',
+    source: '3D Web Builds',
+    role: 'Hardware-accelerated 3D graphics and GLSL shader backdrops in the browser.',
+    usedIn: [
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
+      { label: "Nimesh's Digital Universe" },
+    ],
+    orbitRing: 3,
+  },
+  {
+    id: 'leaflet',
+    name: 'Leaflet',
+    category: 'Interactive Technologies',
+    source: 'Geospatial Builds',
+    role: 'Interactive slippy maps, marker layers, and location-based environmental views.',
+    usedIn: [
+      { label: 'MumbAIR', slug: 'mumbair-prototype' },
+      { label: 'Aegis Sustainable Enviro', slug: 'aegis-sustainable-enviro' },
+    ],
+    orbitRing: 3,
+  },
+
+  // Tools
+  {
+    id: 'git-github',
+    name: 'Git / GitHub',
+    category: 'Tools',
+    source: 'Repositories & CI',
+    role: 'Version control, repository organization, and GitHub Pages / Actions workflows.',
+    usedIn: [{ label: 'github.com/nimeshsurvegg-lgtm' }],
+    orbitRing: 3,
+  },
   {
     id: 'wordpress',
     name: 'WordPress',
-    category: 'Tools & Technologies',
-    source: 'Resume',
-    role: 'Designed, developed, and deployed 3 responsive client business websites in 2023 including Samartha Enterprises and Siddhi Computer System.',
-    usedIn: [{ label: 'Freelance Web Developer (2023)' }],
-    orbitRing: 2,
+    category: 'Tools',
+    source: 'Client Delivery',
+    role: 'Building and deploying responsive websites and hosting setups for local businesses.',
+    usedIn: [{ label: 'Freelance Client Websites (2023)' }],
+    orbitRing: 3,
+  },
+  {
+    id: 'docker',
+    name: 'Docker',
+    category: 'Tools',
+    source: 'Project Tooling',
+    role: 'Containerizing multi-service development environments cleanly via Docker Compose.',
+    usedIn: [{ label: 'WriteUp Pro', slug: 'writeuppro-antipaste' }],
+    orbitRing: 3,
   },
   {
     id: 'canva',
     name: 'Canva',
-    category: 'Tools & Technologies',
-    source: 'Resume',
-    role: 'Visual layouts, presentation decks, and product graphics.',
-    usedIn: [{ label: 'Hackathons & Client Work' }],
-    orbitRing: 2,
-  },
-  {
-    id: 'git-github',
-    name: 'Git / GitHub',
-    category: 'Tools & Technologies',
-    source: 'Resume',
-    role: 'Version control, repository maintenance, and collaborative hackathon codebases.',
-    usedIn: [{ label: 'github.com/nimeshsurvegg-lgtm' }],
-    orbitRing: 2,
+    category: 'Tools',
+    source: 'Resume & Presentations',
+    role: 'Product visual layouts and hackathon presentation decks.',
+    usedIn: [{ label: 'Hackathons & Demos' }],
+    orbitRing: 3,
   },
   {
     id: 'autocad',
     name: 'AutoCAD',
-    category: 'Tools & Technologies',
-    source: 'Resume',
+    category: 'Tools',
+    source: 'Resume & Coursework',
     role: 'Engineering drafting and technical drawing fundamentals.',
     usedIn: [{ label: 'Engineering Coursework' }],
-    orbitRing: 2,
-  },
-  {
-    id: 'ai-productivity-tools',
-    name: 'AI Productivity Tools',
-    category: 'Tools & Technologies',
-    source: 'Resume',
-    role: 'Leveraging AI assistants and workflows to accelerate research, documentation, and rapid prototyping.',
-    usedIn: [{ label: 'Hackathons & Learning Workflows' }],
-    orbitRing: 2,
-  },
-
-  // Core Competencies (Resume)
-  {
-    id: 'fullstack-concepts',
-    name: 'Full-Stack Web Concepts',
-    category: 'Core Competencies',
-    source: 'Resume',
-    role: 'Connecting frontend UI, backend APIs, and persistent storage across hackathon and workshop builds.',
-    usedIn: [
-      { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
-      { label: 'Ascendr AI', slug: 'ascendr-ai' },
-    ],
-    orbitRing: 3,
-  },
-  {
-    id: 'technical-documentation',
-    name: 'Technical Documentation',
-    category: 'Core Competencies',
-    source: 'Resume',
-    role: 'Writing clear READMEs, architecture guides, and structured engineering specifications.',
-    usedIn: [
-      { label: 'WriteUp Pro', slug: 'writeuppro-antipaste' },
-      { label: 'MumbAIR', slug: 'mumbair-prototype' },
-    ],
-    orbitRing: 3,
-  },
-  {
-    id: 'responsive-ui-ux',
-    name: 'Responsive UI/UX',
-    category: 'Core Competencies',
-    source: 'Resume',
-    role: 'Cross-browser desktop and mobile responsiveness across client websites and web apps.',
-    usedIn: [
-      { label: 'Freelance Client Sites (2023)' },
-      { label: 'Aegis 3.0', slug: 'aegis-sustainable-enviro' },
-    ],
-    orbitRing: 3,
-  },
-  {
-    id: 'prompt-engineering',
-    name: 'Prompt Engineering',
-    category: 'Core Competencies',
-    source: 'Resume',
-    role: 'Structuring clear prompts and evaluation criteria for AI-assisted workflows and prototypes.',
-    usedIn: [{ label: 'Ascendr AI', slug: 'ascendr-ai' }],
     orbitRing: 3,
   },
 ];
