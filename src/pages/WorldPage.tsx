@@ -358,7 +358,7 @@ export function WorldPage() {
     if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
       done.add('q6');
     return done;
-  }, [visitedLandmarks, collectedTokens, metNpcs, skillChallengeDone]);
+  }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, metNpcs, skillChallengeDone]);
 
   const questProgress = useMemo(
     (): Record<string, { current: number; target: number }> => {
@@ -548,7 +548,7 @@ export function WorldPage() {
     container.appendChild(renderer.domElement);
 
     setLoadPercent(62);
-    setLoadLabel('Constructing 7 Voxel Districts & NPCs...');
+    setLoadLabel('Building the Neon Adventure Hub...');
 
     const world = buildVoxelWorld(quality);
     const avatar = createVoxelPlayerAvatar();
@@ -904,7 +904,7 @@ export function WorldPage() {
       }
 
       // Water rush proximity audio near waterfall (-12, -14)
-      worldSound.updateWaterProximity(Math.hypot(p.x + 12, p.z + 14));
+      worldSound.updateWaterProximity(Math.hypot(p.x - 41, p.z + 18));
 
       // Update Voxel Avatar
       avatar.root.position.set(p.x, p.y, p.z);
@@ -1478,10 +1478,10 @@ export function WorldPage() {
             {/* Top-Right Minimap (Pinned Right cleanly on Mobile & Desktop) */}
             <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
               <div className="relative h-20 w-20 overflow-hidden rounded-2xl border border-[#F4F1EA]/20 bg-[#14181F]/90 shadow-lg backdrop-blur-md sm:h-32 sm:w-32">
-                {/* River band on minimap */}
+                {/* Neon route band across the project archipelago */}
                 <div
                   style={{ top: `${((-14 + 54) / 108) * 100}%` }}
-                  className="absolute inset-x-0 h-1.5 bg-[#38BDF8]/35"
+                  className="absolute inset-x-0 h-1 bg-gradient-to-r from-violet-500/35 via-cyan-300/65 to-violet-500/35"
                 />
                 {/* Landmarks */}
                 {WORLD_LANDMARKS.map((lm) => {
