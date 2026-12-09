@@ -71,7 +71,7 @@ export const JOURNEY_MILESTONES: JourneyMilestone[] = [
   },
   {
     id: 'ai-career-development-hackathon-2026',
-    period: 'NOVEMBER 2026',
+    period: '26 NOV 2026',
     kind: 'HACKATHON',
     title: 'AI-Powered Career Development Hackathon',
     subtitle: 'November 2026',
