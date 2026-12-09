@@ -46,7 +46,7 @@ type SkyMode = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
 type CameraMode = 'third' | 'first';
 type GamePhase = 'title' | 'swoop' | 'playing';
 
-const STORAGE_KEY = 'nimesh_universe_progress_v3';
+const STORAGE_KEY = 'nimesh_phone_world_progress_v1';
 
 interface SavedProgress {
   hasSave: boolean;
@@ -58,9 +58,10 @@ interface SavedProgress {
   metNpcs: string[];
   achievements: string[];
   skillChallengeDone: boolean;
+  openedLinks: string[];
 }
 
-const DEFAULT_SPAWN = { x: 0, y: 0.5, z: 8, yaw: Math.PI };
+const DEFAULT_SPAWN = { x: 0, y: 0.55, z: 33, yaw: Math.PI };
 
 function defaultProgress(): SavedProgress {
   return {
@@ -73,6 +74,7 @@ function defaultProgress(): SavedProgress {
     metNpcs: [],
     achievements: [],
     skillChallengeDone: false,
+    openedLinks: [],
   };
 }
 
@@ -94,6 +96,7 @@ function loadProgress(): SavedProgress {
       metNpcs: Array.isArray(parsed.metNpcs) ? parsed.metNpcs : [],
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       skillChallengeDone: Boolean(parsed.skillChallengeDone),
+      openedLinks: Array.isArray(parsed.openedLinks) ? parsed.openedLinks : [],
     };
   } catch {
     return defaultProgress();
@@ -107,8 +110,8 @@ function resolveCollision(
   radius: number,
   colliders: ColliderBox[]
 ): { x: number; z: number } {
-  let nx = Math.max(-48, Math.min(48, x));
-  let nz = Math.max(-52, Math.min(46, z));
+  let nx = Math.max(-28, Math.min(28, x));
+  let nz = Math.max(-39, Math.min(39, z));
 
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
@@ -156,7 +159,7 @@ export function WorldPage() {
 
   const [gamePhase, setGamePhase] = useState<GamePhase>('title');
   const [loadPercent, setLoadPercent] = useState(12);
-  const [loadLabel, setLoadLabel] = useState('Initializing Voxel Renderer...');
+  const [loadLabel, setLoadLabel] = useState('Starting Nimesh Phone OS...');
   const [webglError, setWebglError] = useState(false);
   const [twoDMode, setTwoDMode] = useState(false);
 
@@ -174,6 +177,8 @@ export function WorldPage() {
     'none' | 'controls' | 'settings' | 'credits' | 'achievements' | 'atlas'
   >('none');
   const [showQuests, setShowQuests] = useState(true);
+  const [trackedQuestId, setTrackedQuestId] = useState('q1');
+  const previousCompletedQuestsRef = useRef<string[] | null>(null);
   const [isTouchViewport, setIsTouchViewport] = useState(false);
   const [mobileSprint, setMobileSprint] = useState(false);
 
@@ -190,6 +195,7 @@ export function WorldPage() {
   const [skillChallengeDone, setSkillChallengeDone] = useState<boolean>(
     initialSave.skillChallengeDone
   );
+  const [openedLinks, setOpenedLinks] = useState<string[]>(initialSave.openedLinks);
 
   // Active UI prompts / panels
   const [nearbyLandmark, setNearbyLandmark] = useState<WorldLandmark | null>(null);
@@ -304,6 +310,7 @@ export function WorldPage() {
         metNpcs,
         achievements,
         skillChallengeDone,
+        openedLinks,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -318,6 +325,7 @@ export function WorldPage() {
     metNpcs,
     achievements,
     skillChallengeDone,
+    openedLinks,
     playerHud.x,
     playerHud.z,
   ]);
@@ -349,14 +357,38 @@ export function WorldPage() {
     const done = new Set<string>();
     const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (visitedLandmarks.includes('spawn-plaza') || metNpcs.includes('npc-byte')) done.add('q1');
-    if (projectCount >= 1) done.add('q2');
-    if (projectCount >= 3) done.add('q3');
+    if (projectCount >= 3) done.add('q2');
+    if (collectedTokens.length >= 6) done.add('q3');
     if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q4');
     if (visitedLandmarks.includes('journey-path') || metNpcs.includes('npc-mira')) done.add('q5');
-    if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
-      done.add('q6');
+    if (openedLinks.includes('linkedin') && openedLinks.includes('github')) done.add('q6');
     return done;
-  }, [visitedLandmarks, metNpcs, skillChallengeDone]);
+  }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, metNpcs, skillChallengeDone, openedLinks]);
+
+  const questProgress = useMemo(
+    (): Record<string, { current: number; target: number }> => {
+      const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
+      return {
+        q1: { current: completedQuests.has('q1') ? 1 : 0, target: 1 },
+        q2: { current: Math.min(projectCount, 3), target: 3 },
+        q3: { current: Math.min(collectedTokens.length, 6), target: 6 },
+        q4: { current: completedQuests.has('q4') ? 1 : 0, target: 1 },
+        q5: { current: completedQuests.has('q5') ? 1 : 0, target: 1 },
+        q6: { current: Math.min(openedLinks.length, 2), target: 2 },
+      };
+    },
+    [visitedLandmarks, collectedTokens.length, openedLinks.length, completedQuests]
+  );
+
+  const experiencePoints = useMemo(
+    () =>
+      collectedTokens.length * 25 +
+      WORLD_QUESTS.reduce((total, quest) => total + (completedQuests.has(quest.id) ? quest.rewardXp : 0), 0),
+    [collectedTokens.length, completedQuests]
+  );
+  const playerLevel = Math.floor(experiencePoints / 250) + 1;
+  const levelProgress = ((experiencePoints % 250) / 250) * 100;
+  const trackedQuest = WORLD_QUESTS.find((quest) => quest.id === trackedQuestId) ?? WORLD_QUESTS[0];
 
   // Evaluate achievements whenever milestones change
   useEffect(() => {
@@ -367,6 +399,29 @@ export function WorldPage() {
     if (unlockedDiscoveries.length >= 1) unlockAchievement(WORLD_ACHIEVEMENTS[3]);
     if (completedQuests.size >= WORLD_QUESTS.length) unlockAchievement(WORLD_ACHIEVEMENTS[4]);
   }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, completedQuests, unlockAchievement]);
+
+  useEffect(() => {
+    const previous = previousCompletedQuestsRef.current;
+    const current = Array.from(completedQuests);
+    if (previous !== null) {
+      const newlyCompleted = WORLD_QUESTS.find(
+        (quest) => current.includes(quest.id) && !previous.includes(quest.id)
+      );
+      if (newlyCompleted) {
+        showToast(
+          'TASK COMPLETE',
+          newlyCompleted.title,
+          `+${newlyCompleted.rewardXp} XP · ${newlyCompleted.description}`
+        );
+      }
+    }
+    previousCompletedQuestsRef.current = current;
+  }, [completedQuests, showToast]);
+
+  const noteProfileLinkOpen = useCallback((channel: 'linkedin' | 'github') => {
+    setOpenedLinks((prev) => (prev.includes(channel) ? prev : [...prev, channel]));
+    showToast('PROFILE LINK OPENED', channel === 'linkedin' ? 'LinkedIn' : 'GitHub', 'You can follow or connect from the profile page.');
+  }, [showToast]);
 
   const openLandmark = useCallback((lm: WorldLandmark) => {
     worldSound.playInteract();
@@ -426,6 +481,8 @@ export function WorldPage() {
       setAchievements([]);
       setLastCheckpointId('cp-spawn');
       setSkillChallengeDone(false);
+      setOpenedLinks([]);
+      setTrackedQuestId('q1');
       playerRef.current = {
         ...DEFAULT_SPAWN,
         vy: 0,
@@ -502,14 +559,14 @@ export function WorldPage() {
     container.appendChild(renderer.domElement);
 
     setLoadPercent(62);
-    setLoadLabel('Constructing 7 Voxel Districts & NPCs...');
+    setLoadLabel('Loading your apps...');
 
     const world = buildVoxelWorld(quality);
     const avatar = createVoxelPlayerAvatar();
     world.scene.add(avatar.root);
 
     setLoadPercent(100);
-    setLoadLabel('World Ready');
+    setLoadLabel('Phone Ready');
 
     const camera = new THREE.PerspectiveCamera(
       65,
@@ -691,7 +748,7 @@ export function WorldPage() {
 
       world.cloudGroup.children.forEach((c, idx) => {
         c.position.x += dt * (0.45 + (idx % 3) * 0.15);
-        if (c.position.x > 58) c.position.x = -58;
+        if (c.position.x > 26) c.position.x = -26;
       });
 
       world.windFoliage.forEach((f) => {
@@ -761,9 +818,9 @@ export function WorldPage() {
       // PHASE 1: Title Orbital Flyover
       if (gamePhaseRef.current === 'title') {
         const orbitAngle = elapsed * 0.14;
-        const cx = Math.sin(orbitAngle) * 40;
-        const cz = Math.cos(orbitAngle) * 40;
-        camera.position.set(cx, 21 + Math.sin(elapsed * 0.35) * 2.2, cz);
+        const cx = Math.sin(orbitAngle) * 48;
+        const cz = Math.cos(orbitAngle) * 48;
+        camera.position.set(cx, 24 + Math.sin(elapsed * 0.35) * 1.4, cz);
         camera.lookAt(0, 2.5, -4);
         swoopRef.current.startPos.copy(camera.position);
 
@@ -858,7 +915,7 @@ export function WorldPage() {
       }
 
       // Water rush proximity audio near waterfall (-12, -14)
-      worldSound.updateWaterProximity(Math.hypot(p.x + 12, p.z + 14));
+      worldSound.updateWaterProximity(Math.hypot(p.x - 23, p.z + 34));
 
       // Update Voxel Avatar
       avatar.root.position.set(p.x, p.y, p.z);
@@ -983,10 +1040,10 @@ export function WorldPage() {
 
         // 5. Determine active Region
         let region: WorldDistrictId = 'spawn';
-        if (p.z < -41) region = 'contact';
-        else if (p.z < -12) region = 'projects';
-        else if (p.x > 16 && p.z >= 6) region = 'skills';
-        else if (p.x < -12 || p.z > 20) region = 'journey';
+        if (p.z < -25) region = 'contact';
+        else if (p.z < 8) region = 'projects';
+        else if (p.x > 12 && p.z > 10) region = 'skills';
+        else if (p.x < -12 && p.z > 10) region = 'journey';
 
         setPlayerHud({ x: p.x, z: p.z, yaw: p.yaw, district: region });
       }
@@ -1042,10 +1099,10 @@ export function WorldPage() {
                 2D QUICK EXPLORER // ACCESSIBILITY MODE
               </p>
               <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-5xl">
-                NIMESH’S DIGITAL UNIVERSE
+                INSIDE NIMESH’S PHONE
               </h1>
               <p className="mt-1 font-serif text-lg italic text-[#D9A441]">
-                Explore every region, NPC lore, and landmark directly in 2D.
+                Open your Profile, Project, Skills, Timeline, or Connect app in simple 2D mode.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -1093,7 +1150,7 @@ export function WorldPage() {
                     </h2>
                     <p className="mt-1 text-xs text-[#F4F1EA]/70">{lm.subtitle}</p>
                   </div>
-                  <span className="mt-4 font-mono text-[11px] text-[#D9A441]">OPEN REGION →</span>
+                  <span className="mt-4 font-mono text-[11px] text-[#D9A441]">OPEN APP →</span>
                 </button>
               );
             })}
@@ -1104,6 +1161,7 @@ export function WorldPage() {
             landmark={activeLandmark}
             onClose={() => setActiveLandmark(null)}
             onChallengeComplete={() => setSkillChallengeDone(true)}
+            onProfileLinkVisit={noteProfileLinkOpen}
           />
         )}
       </div>
@@ -1125,8 +1183,8 @@ export function WorldPage() {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-gradient-to-t from-[#0B0D10]/90 via-[#0B0D10]/45 to-[#0B0D10]/75 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-2xl rounded-3xl border border-[#F4F1EA]/15 bg-[#14181F]/88 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
             <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.2em] text-[#D9A441]">
-              <span>INTERACTIVE VOXEL UNIVERSE // CONNECTED DISTRICTS</span>
-              <span>{loadPercent < 100 ? `${loadPercent}%` : 'UNIVERSE LIVE'}</span>
+              <span>PHONE WORLD // PROFILE TASKS</span>
+              <span>{loadPercent < 100 ? `${loadPercent}%` : 'PHONE READY'}</span>
             </div>
 
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#0B0D10]">
@@ -1145,9 +1203,8 @@ export function WorldPage() {
             </p>
 
             <p className="mt-4 text-xs leading-relaxed text-[#F4F1EA]/78 sm:text-sm">
-              Walk across Origin Island under the monumental NIMESH archway, step inside all 6
-              Engineering City project landmarks, climb Skill Kingdom, follow Journey Path, and
-              reach the Northern Contact Observatory.
+              Walk around the phone screen, open the Profile app, explore project apps, collect fact chips,
+              and visit Skills, Timeline, and Connect. Press E near an app to open it.
             </p>
 
             {/* Primary Play Actions */}
@@ -1178,7 +1235,7 @@ export function WorldPage() {
                   className="inline-flex items-center gap-2 rounded-full bg-[#E85D2A] px-7 py-3.5 font-mono text-xs font-bold tracking-[0.16em] text-[#0B0D10] shadow-lg transition hover:bg-[#D9A441]"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  PLAY // ENTER WORLD
+                  OPEN PHONE WORLD
                 </button>
               )}
 
@@ -1298,7 +1355,7 @@ export function WorldPage() {
                     setSubOverlay((s) => (s === 'atlas' ? 'none' : 'atlas'));
                   }}
                   className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/40 bg-[#14181F]/88 px-2.5 py-1.5 font-mono text-[10px] text-[#38BDF8] backdrop-blur-md transition hover:border-[#E85D2A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-[11px]"
-                  title="Open Universe Atlas & Guided Warp (M)"
+                  title="Open Phone Home Screen Map (M)"
                 >
                   <MapIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">ATLAS [M]</span>
@@ -1334,47 +1391,78 @@ export function WorldPage() {
                 </span>
               </div>
 
-              {/* Left Collapsible Quest & Collectibles Tracker (flows cleanly under buttons at any width) */}
-              <div className="mt-1 hidden w-64 sm:block">
-                <div className="rounded-2xl border border-[#F4F1EA]/15 bg-[#14181F]/86 p-3.5 backdrop-blur-md">
+              {/* Neon mission log with live objectives */}
+              <div className="mt-1 hidden w-72 sm:block">
+                <div className="rounded-2xl border border-[#38BDF8]/40 bg-[#071224]/90 p-3.5 shadow-[0_0_28px_rgba(56,189,248,0.12)] backdrop-blur-xl">
                   <button
                     type="button"
                     onClick={() => setShowQuests((q) => !q)}
-                    className="flex w-full items-center justify-between font-mono text-[11px] font-semibold tracking-[0.14em] text-[#D9A441]"
+                    className="flex w-full items-center justify-between font-mono text-[11px] font-bold tracking-[0.14em] text-[#38BDF8]"
                   >
                     <span className="flex items-center gap-1.5">
-                      <Flag className="h-3.5 w-3.5 text-[#E85D2A]" />
-                      QUESTS ({completedQuests.size}/{WORLD_QUESTS.length})
+                      <Flag className="h-3.5 w-3.5 text-[#A78BFA]" />
+                      TASKS ({completedQuests.size}/{WORLD_QUESTS.length})
                     </span>
                     <span>{showQuests ? '−' : '+'}</span>
                   </button>
 
                   {showQuests && (
-                    <div className="mt-2.5 space-y-1.5">
-                      {WORLD_QUESTS.map((q) => {
-                        const done = completedQuests.has(q.id);
+                    <div className="mt-2.5 max-h-[54vh] space-y-1.5 overflow-y-auto pr-1">
+                      {WORLD_QUESTS.map((quest) => {
+                        const done = completedQuests.has(quest.id);
+                        const tracked = trackedQuestId === quest.id;
+                        const progress = questProgress[quest.id];
+                        const percent = Math.min(100, (progress.current / progress.target) * 100);
+                        const cardTone = done
+                          ? 'border-emerald-400/25 bg-emerald-950/45 text-emerald-100'
+                          : tracked
+                            ? 'border-cyan-300/70 bg-cyan-950/45 text-white shadow-[0_0_16px_rgba(34,211,238,0.12)]'
+                            : 'border-white/5 bg-[#0B1020]/80 text-[#F4F1EA]/85 hover:border-violet-300/40';
+                        const progressTone = done
+                          ? 'bg-emerald-300'
+                          : tracked
+                            ? 'bg-gradient-to-r from-cyan-400 to-violet-400'
+                            : 'bg-violet-400/80';
                         return (
-                          <div
-                            key={q.id}
-                            className={`rounded-xl px-2.5 py-1.5 text-[11px] ${
-                              done ? 'bg-[#2D6A4F]/25 text-[#6ee7b7]' : 'bg-[#0B0D10]/70 text-[#F4F1EA]/85'
-                            }`}
+                          <button
+                            key={quest.id}
+                            type="button"
+                            aria-pressed={tracked}
+                            onClick={() => {
+                              setTrackedQuestId(quest.id);
+                              if (!done) showToast('TASK STARTED', quest.title, quest.description);
+                            }}
+                            className={'block w-full rounded-xl border px-2.5 py-2 text-left transition ' + cardTone}
                           >
-                            <div className="flex items-center justify-between font-mono text-[9px]">
-                              <span>{q.code}</span>
-                              {done && <CheckCircle2 className="h-3 w-3" />}
+                            <div className="flex items-center justify-between gap-2 font-mono text-[9px]">
+                              <span className={tracked ? 'text-[#38BDF8]' : 'text-[#A78BFA]'}>{quest.code}</span>
+                              {done ? (
+                                <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                              ) : (
+                                <span className="text-amber-300">+{quest.rewardXp} XP</span>
+                              )}
                             </div>
-                            <p className="font-semibold leading-tight">{q.title}</p>
-                          </div>
+                            <p className="mt-0.5 font-semibold leading-tight">{quest.title}</p>
+                            <p className="mt-0.5 text-[9px] leading-snug text-white/65">{quest.description}</p>
+                            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-black/50">
+                              <div style={{ width: percent + '%' }} className={'h-full rounded-full transition-[width] duration-500 ' + progressTone} />
+                            </div>
+                            <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[8px] text-white/55">
+                              <span>{quest.objective}</span>
+                              <span>{progress.current}/{progress.target}</span>
+                            </div>
+                          </button>
                         );
                       })}
-
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-[#F4F1EA]/10 pt-2 font-mono text-[10px]">
-                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#D9A441]">
-                          TOKENS: {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
+                      <div className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2 font-mono text-[9px]">
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-amber-300">
+                          TOKENS {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
                         </div>
-                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#38BDF8]">
-                          SECRETS: {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-cyan-300">
+                          SECRETS {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
+                        </div>
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-violet-300">
+                          LV. {playerLevel}
                         </div>
                       </div>
                     </div>
@@ -1401,16 +1489,17 @@ export function WorldPage() {
             {/* Top-Right Minimap (Pinned Right cleanly on Mobile & Desktop) */}
             <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
               <div className="relative h-20 w-20 overflow-hidden rounded-2xl border border-[#F4F1EA]/20 bg-[#14181F]/90 shadow-lg backdrop-blur-md sm:h-32 sm:w-32">
-                {/* River band on minimap */}
+                {/* Neon route band across the project archipelago */}
                 <div
-                  style={{ top: `${((-14 + 54) / 108) * 100}%` }}
-                  className="absolute inset-x-0 h-1.5 bg-[#38BDF8]/35"
+                  style={{ top: `${((-15 + 42) / 84) * 100}%` }}
+                  className="absolute inset-x-0 h-1 bg-gradient-to-r from-violet-500/35 via-cyan-300/65 to-violet-500/35"
                 />
                 {/* Landmarks */}
                 {WORLD_LANDMARKS.map((lm) => {
-                  const mx = ((lm.x + 54) / 108) * 100;
-                  const mz = ((lm.z + 54) / 108) * 100;
+                  const mx = ((lm.x + 30) / 60) * 100;
+                  const mz = ((lm.z + 42) / 84) * 100;
                   const visited = visitedLandmarks.includes(lm.id);
+                  const missionTarget = trackedQuest.district === lm.district && !visited;
                   return (
                     <button
                       key={lm.id}
@@ -1418,8 +1507,12 @@ export function WorldPage() {
                       title={`Fast travel: ${lm.title}`}
                       onClick={() => teleportToDistrict(lm.x, lm.z + 4.5, lm.title.split('//')[0])}
                       style={{ left: `${mx}%`, top: `${mz}%`, backgroundColor: lm.accent }}
-                      className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-white/40 transition hover:scale-150 ${
-                        visited ? 'opacity-100' : 'opacity-65'
+                      className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition hover:scale-150 ${
+                        missionTarget
+                          ? 'z-10 scale-125 animate-pulse ring-2 ring-cyan-200 opacity-100'
+                          : visited
+                            ? 'ring-1 ring-white/50 opacity-100'
+                            : 'ring-1 ring-white/35 opacity-65'
                       }`}
                     />
                   );
@@ -1429,8 +1522,8 @@ export function WorldPage() {
                   <div
                     key={cp.id}
                     style={{
-                      left: `${((cp.x + 54) / 108) * 100}%`,
-                      top: `${((cp.z + 54) / 108) * 100}%`,
+                      left: `${((cp.x + 30) / 60) * 100}%`,
+                      top: `${((cp.z + 42) / 84) * 100}%`,
                     }}
                     className={`absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 ${
                       lastCheckpointId === cp.id ? 'bg-[#6ee7b7]' : 'bg-[#6ee7b7]/35'
@@ -1440,8 +1533,8 @@ export function WorldPage() {
                 {/* Player Dot */}
                 <div
                   style={{
-                    left: `${((playerHud.x + 54) / 108) * 100}%`,
-                    top: `${((playerHud.z + 54) / 108) * 100}%`,
+                    left: `${((playerHud.x + 30) / 60) * 100}%`,
+                    top: `${((playerHud.z + 42) / 84) * 100}%`,
                   }}
                   className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#E85D2A] shadow"
                 />
@@ -1451,6 +1544,24 @@ export function WorldPage() {
               </div>
             </div>
           </div>
+
+          {gamePhase === 'playing' && !pauseMenuOpen && (
+            <div className="pointer-events-none fixed bottom-3 left-1/2 z-10 hidden w-[min(92vw,440px)] -translate-x-1/2 md:block">
+              <div className="rounded-2xl border border-cyan-300/35 bg-[#071224]/90 px-4 py-2.5 shadow-[0_0_24px_rgba(56,189,248,0.14)] backdrop-blur-xl">
+                <div className="flex items-center justify-between gap-3 font-mono text-[10px] font-bold tracking-[0.12em]">
+                  <span className="text-cyan-300">EXPLORER · LV {playerLevel}</span>
+                  <span className="text-amber-300">{experiencePoints} XP</span>
+                  <span className="text-violet-300">{completedQuests.size}/{WORLD_QUESTS.length} TASKS</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/55">
+                  <div style={{ width: levelProgress + '%' }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-amber-300 transition-[width] duration-500" />
+                </div>
+                <p className="mt-1.5 truncate font-mono text-[9px] text-white/65">
+                  TRACKING: <span className="font-bold text-cyan-200">{trackedQuest.title}</span>
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Center-Top Discovery / Achievement / Checkpoint Toast */}
           {bannerToast && (
@@ -1493,7 +1604,7 @@ export function WorldPage() {
           {/* Bottom Controls Hint (Desktop) */}
           {!isTouchViewport && (
             <div className="pointer-events-none fixed bottom-3 left-4 z-10 hidden rounded-full border border-[#F4F1EA]/12 bg-[#14181F]/80 px-4 py-1.5 font-mono text-[10px] text-[#F4F1EA]/75 backdrop-blur-md lg:block">
-              WASD Move · Mouse Turn · SHIFT Sprint · SPACE Jump · E Interact · M Atlas · V Camera · ESC Pause
+              WASD Move · Mouse Look · SHIFT Sprint · SPACE Jump · E Open App · M Home Screen · V Camera · ESC Pause
             </div>
           )}
 
@@ -1700,17 +1811,17 @@ export function WorldPage() {
                   camera)
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">E:</span> Inspect Landmark / Talk to NPCs
+                  <span className="text-[#E85D2A]">E:</span> Open App / Talk to Guide
                 </p>
                 <p>
                   <span className="text-[#E85D2A]">V:</span> Toggle 3rd-Person Voxel Avatar ↔
                   1st-Person View
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">M:</span> Open Universe Atlas &amp; Guided Fast Travel
+                  <span className="text-[#E85D2A]">M:</span> Open the Phone Home Screen Map
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">ESC / P:</span> Open Pause &amp; Checkpoint Menu
+                  <span className="text-[#E85D2A]">ESC / P:</span> Pause the phone world
                 </p>
               </div>
             )}
@@ -1718,8 +1829,7 @@ export function WorldPage() {
             {subOverlay === 'atlas' && (
               <div className="mt-4 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
                 <p className="font-mono text-[11px] text-[#F4F1EA]/75">
-                  Select any landmark below to teleport directly to its entrance plaza, or walk
-                  between regions freely on foot.
+                  Choose an app to jump straight to it, or explore the phone screen on foot.
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {WORLD_LANDMARKS.map((lm) => {
@@ -1893,6 +2003,7 @@ export function WorldPage() {
           landmark={activeLandmark}
           onClose={() => setActiveLandmark(null)}
           onChallengeComplete={() => setSkillChallengeDone(true)}
+          onProfileLinkVisit={noteProfileLinkOpen}
         />
       )}
     </div>
