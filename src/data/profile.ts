@@ -113,6 +113,14 @@ export const PROFILE: ProfileConfig = {
   ],
   experience: [
     {
+      role: 'AI & MI Intern',
+      organization: 'Nexsorsha Technologies',
+      location: 'AI & MI Domain',
+      period: '30 NOV 2026 — 5 JAN 2027',
+      highlights: ['Internship focused on AI & MI.'],
+      clients: [],
+    },
+    {
       role: 'Freelance Web Developer',
       organization: 'Self-Employed',
       location: 'Mumbai, Maharashtra',

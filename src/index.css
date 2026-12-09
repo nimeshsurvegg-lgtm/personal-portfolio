@@ -194,3 +194,32 @@ html.kinetic-cursor-active * {
 .traveler-wave .traveler-arm-front {
   animation: traveler-arm-wave 0.32s ease-in-out infinite;
 }
+
+/* Scroll-led transitions and depth interaction shared by desktop and tablet */
+.scroll-progress-track {
+  background: rgba(17, 19, 23, 0.22);
+}
+
+.scroll-progress-value {
+  background: linear-gradient(90deg, var(--ember), var(--brass), #38bdf8);
+  box-shadow: 0 0 12px rgba(232, 93, 42, 0.5);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.motion-depth-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress-track,
+  .scroll-progress-value {
+    display: none !important;
+  }
+
+  .motion-depth-card {
+    transform: none !important;
+    transition: none !important;
+  }
+}

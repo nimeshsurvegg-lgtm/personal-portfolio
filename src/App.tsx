@@ -7,6 +7,7 @@ import { CursorParticleField } from './components/CursorParticleField';
 import { KineticMascotCursor } from './components/KineticMascotCursor';
 import { OpeningSequence } from './components/OpeningSequence';
 import { PortfolioTraveler } from './components/PortfolioTraveler';
+import { ScrollMotionLayer } from './components/ScrollMotionLayer';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
@@ -72,6 +73,7 @@ function AppShell() {
       {!isWorld && <CursorParticleField />}
       {!isWorld && <KineticMascotCursor />}
       {!isWorld && <PortfolioTraveler />}
+      {isHomeRoute && introDone && <ScrollMotionLayer />}
       {isHomeRoute && !introDone && <OpeningSequence onComplete={handleIntroComplete} />}
       {!isWorld && <Navbar />}
       <Suspense
