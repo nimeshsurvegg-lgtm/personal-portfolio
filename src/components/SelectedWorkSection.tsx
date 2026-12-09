@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,11 +21,35 @@ import { ProjectVisual } from './ProjectVisual';
 export function SelectedWorkSection() {
   const [inspectProject, setInspectProject] = useState<ProjectCaseStudy | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const projectViewportRef = useRef<HTMLDivElement>(null);
+  const projectTrackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const section = sectionRef.current;
     if (reduced || !section) return;
+
+    const viewport = projectViewportRef.current;
+    const track = projectTrackRef.current;
+    let railTween: gsap.core.Tween | undefined;
+    if (viewport && track && window.matchMedia('(min-width: 640px)').matches) {
+      const getDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+      if (getDistance() > 0) {
+        railTween = gsap.to(track, {
+          x: () => -getDistance(),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top+=76',
+            end: () => `+=${getDistance()}`,
+            pin: section,
+            scrub: 0.75,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          },
+        });
+      }
+    }
 
     const cards = Array.from(section.querySelectorAll<HTMLElement>('.work-card'));
     let revealed = false;
@@ -42,7 +69,11 @@ export function SelectedWorkSection() {
       { threshold: 0.01 }
     );
     observer.observe(section);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      railTween?.scrollTrigger?.kill();
+      railTween?.kill();
+    };
   }, []);
 
   return (
@@ -71,8 +102,9 @@ export function SelectedWorkSection() {
           </p>
         </div>
 
-        {/* Balanced 3x2 Project Cards Grid */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {/* Scroll-pinned project rail on tablet and desktop */}
+        <div ref={projectViewportRef} className="overflow-hidden">
+          <div ref={projectTrackRef} className="grid grid-cols-1 gap-6 sm:flex sm:w-max sm:gap-6">
           {FEATURED_PROJECTS.map((project) => {
             const isDark = project.isDarkSurface;
             return (
@@ -82,7 +114,7 @@ export function SelectedWorkSection() {
                   backgroundColor: project.surfaceBgHex,
                   color: project.surfaceTextHex,
                 }}
-                className={`work-card group flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300 hover:-translate-y-1 sm:p-6 ${
+                className={`work-card group flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300 hover:-translate-y-1 sm:w-[min(76vw,620px)] sm:shrink-0 sm:p-6 ${
                   isDark ? 'border-[#F4F1EA]/15' : 'border-[#111317]/15'
                 }`}
               >
@@ -189,6 +221,7 @@ export function SelectedWorkSection() {
               </article>
             );
           })}
+          </div>
         </div>
 
         {/* Bottom Band: Freelance Client Websites + 3 Additional Case Study Repositories */}
