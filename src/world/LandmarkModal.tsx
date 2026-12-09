@@ -25,10 +25,13 @@ import {
   type WorldLandmark,
 } from './voxelData';
 
+export type ProfileLinkChannel = 'linkedin' | 'github';
+
 interface LandmarkModalProps {
   landmark: WorldLandmark;
   onClose: () => void;
   onChallengeComplete?: () => void;
+  onProfileLinkVisit?: (channel: ProfileLinkChannel) => void;
 }
 
 const SKILL_KINGDOM_CATEGORIES = [
@@ -40,7 +43,7 @@ const SKILL_KINGDOM_CATEGORIES = [
   'Tools',
 ] as const;
 
-export function LandmarkModal({ landmark, onClose, onChallengeComplete }: LandmarkModalProps) {
+export function LandmarkModal({ landmark, onClose, onChallengeComplete, onProfileLinkVisit }: LandmarkModalProps) {
   const project =
     landmark.kind === 'project' ? getProjectForLandmark(landmark.projectSlug) : undefined;
   const [skillTab, setSkillTab] = useState<'skills' | 'challenge'>('skills');
@@ -117,13 +120,13 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
               <div className="rounded-2xl border border-[#F4F1EA]/12 bg-[#0B0D10]/70 p-5">
                 <p className="flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.18em] text-[#D9A441]">
                   <Compass className="h-4 w-4 text-[#E85D2A]" />
-                  UNIVERSE DISTRICTS
+                  PHONE HOME SCREEN
                 </p>
                 <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-[#F4F1EA]/80 sm:grid-cols-2">
-                  <li>• North: Engineering City &amp; 6 Project Islands</li>
-                  <li>• Far North: Contact Observatory Tower</li>
-                  <li>• East: Skill Kingdom (5 Tech Citadels)</li>
-                  <li>• West / South: Journey Path &amp; Timeline</li>
+                  <li>• Profile: Nimesh’s intro and photo</li>
+                  <li>• Project Apps: Six things he has built</li>
+                  <li>• Skills: Tools and a small challenge</li>
+                  <li>• Timeline + Connect: His story and links</li>
                 </ul>
               </div>
             </>
@@ -250,7 +253,8 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <p className="rounded-xl border border-[#38BDF8]/20 bg-[#0B0D10]/70 px-4 py-3 text-xs leading-relaxed text-[#F4F1EA]/75">Open LinkedIn and GitHub here, then choose Follow or Connect on those profiles to finish the task.</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {filteredSkills.map((skill) => (
                       <div
                         key={skill.id}
@@ -404,6 +408,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                 </a>
                 <a
                   href={PROFILE.linkedinUrl}
+                  onClick={() => onProfileLinkVisit?.('linkedin')}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3 rounded-2xl border border-[#F4F1EA]/15 bg-[#0B0D10] p-4 transition hover:border-[#E85D2A]"
@@ -416,6 +421,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete }: Landma
                 </a>
                 <a
                   href={PROFILE.githubUrl}
+                  onClick={() => onProfileLinkVisit?.('github')}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3 rounded-2xl border border-[#F4F1EA]/15 bg-[#0B0D10] p-4 transition hover:border-[#E85D2A]"
