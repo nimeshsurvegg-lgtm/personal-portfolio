@@ -75,7 +75,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete, onProfil
               style={{ color: landmark.accent }}
               className="font-mono text-[10px] font-semibold tracking-[0.22em]"
             >
-              {landmark.district.toUpperCase()} DISTRICT
+              {landmark.kind === 'project' ? 'PROJECT' : landmark.kind.toUpperCase()} APP
             </span>
             <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-[#F4F1EA] sm:text-4xl">
               {landmark.title}
@@ -253,7 +253,7 @@ export function LandmarkModal({ landmark, onClose, onChallengeComplete, onProfil
                     ))}
                   </div>
 
-                  <p className="rounded-xl border border-[#38BDF8]/20 bg-[#0B0D10]/70 px-4 py-3 text-xs leading-relaxed text-[#F4F1EA]/75">Open LinkedIn and GitHub here, then choose Follow or Connect on those profiles to finish the task.</p>
+                  <p className="rounded-xl border border-[#38BDF8]/20 bg-[#0B0D10]/70 px-4 py-3 text-xs leading-relaxed text-[#F4F1EA]/75">Open LinkedIn and GitHub here. You can follow or connect on those profiles to finish the task.</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {filteredSkills.map((skill) => (
                       <div
