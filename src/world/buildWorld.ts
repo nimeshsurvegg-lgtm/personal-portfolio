@@ -133,23 +133,6 @@ function makeNameplateSprite(title: string, accent: string, subtitle?: string): 
   return sprite;
 }
 
-function isOnRoad(x: number, z: number): boolean {
-  // Grand North-South Avenue (Contact Observatory -> MumbAIR -> Origin -> Southern Arch)
-  if (Math.abs(x) <= 2.2 && z >= -48 && z <= 32) return true;
-  // Project Islands Boulevards (z = -32 and z = -18)
-  if (Math.abs(z + 32) <= 2.0 && Math.abs(x) <= 20) return true;
-  if (Math.abs(z + 18) <= 2.0 && Math.abs(x) <= 25) return true;
-  // West connector down to Text-to-Handwritten (x=-28, z=-4) & Journey Path
-  if (Math.abs(x + 24) <= 1.9 && z >= -18 && z <= 18) return true;
-  if (Math.abs(z + 4) <= 1.8 && x >= -28 && x <= -2) return true;
-  // South District Boulevards (Journey Path <-> Origin <-> Skill Kingdom)
-  if (Math.abs(z - 16) <= 1.9 && x >= -24 && x <= 21) return true;
-  if (Math.abs(z - 30) <= 1.7 && x >= -16 && x <= 18) return true;
-  // MumbAIR water bridge plaza
-  if (Math.abs(x - 24) <= 1.8 && z >= -18 && z <= 16) return true;
-  return false;
-}
-
 export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelWorld {
   const scene = new THREE.Scene();
   const fogColor = new THREE.Color('#131d2f');
@@ -482,15 +465,6 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
     scene.add(mesh);
   });
 
-  // Landmark Floating Nameplates
-  WORLD_LANDMARKS.forEach((lm) => {
-    const baseY = lm.kind === 'spawn' ? 5.6 : lm.kind === 'skills' ? 6.2 : lm.kind === 'contact' ? 8.2 : 7.0;
-    const sprite = makeNameplateSprite(lm.title, lm.accent);
-    sprite.position.set(lm.x, baseY, lm.z);
-    scene.add(sprite);
-    disposables.push(sprite.material);
-  });
-
   // ==============================================================
   // 8. NPCS, KNOWLEDGE TOKENS, HIDDEN DISCOVERIES & CHECKPOINTS
   // ==============================================================
@@ -571,12 +545,10 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   disposables.push(cloudGeo, cloudMat);
 
   const cloudPositions: [number, number, number, number][] = [
-    [-30, 26, -24, 9],
-    [16, 28, -38, 11],
-    [-14, 27, 22, 10],
-    [34, 25, 10, 8],
-    [0, 29, -4, 12],
-    [-42, 26, 6, 9],
+    [-22, 5.5, -28, 2.8],
+    [22, 6.5, -8, 2.2],
+    [-22, 5.0, 18, 2.5],
+    [22, 6.0, 30, 2.0],
   ];
   cloudPositions.forEach(([cx, cy, cz, scale]) => {
     const c = new THREE.Mesh(cloudGeo, cloudMat);
@@ -587,12 +559,12 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   scene.add(cloudGroup);
 
   // Ambient Drifting Particles
-  const pCount = quality === 'low' ? 75 : quality === 'medium' ? 160 : 280;
+  const pCount = quality === 'low' ? 45 : quality === 'medium' ? 80 : 120;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 98;
-    pPos[i * 3 + 1] = 1.0 + Math.random() * 14;
-    pPos[i * 3 + 2] = (Math.random() - 0.5) * 102;
+    pPos[i * 3] = (Math.random() - 0.5) * 52;
+    pPos[i * 3 + 1] = 1.0 + Math.random() * 8;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 74;
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -607,26 +579,10 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   scene.add(ambientParticles);
 
   const getGroundHeight = (x: number, z: number) => {
-    const mountainH = getSkillKingdomElevation(x, z);
-    if (mountainH > 0) return mountainH;
-    // Northern Contact Observatory & Ramps
-    if (Math.hypot(x, z + 48) <= 6.2) return 0.85;
-    if (Math.abs(x) <= 2.6 && z >= -44.2 && z <= -42.2) return 0.72;
-    if (Math.abs(x) <= 2.4 && z >= -42.5 && z <= -40.5) return 0.44;
-    // Project Island Floors
-    if (Math.hypot(x + 24, z + 18) <= 4.6) return 0.36;
-    if (Math.hypot(x + 18, z + 32) <= 4.6) return 0.36;
-    if (Math.hypot(x - 18, z + 32) <= 4.6) return 0.36;
-    if (Math.hypot(x - 24, z + 18) <= 4.6) return 0.36;
-    if (Math.hypot(x, z + 28) <= 4.6) return 0.36;
-    if (Math.hypot(x + 28, z + 4) <= 4.6) return 0.36;
-    // Origin Spawn Island
-    if (Math.hypot(x, z) <= 7.2) return 0.58;
-    // Journey Path Courtyard & Southern Arch
-    if (x >= -30 && x <= -18 && z >= 12.5 && z <= 23.5) return 0.4;
-    if (Math.abs(x) <= 4.2 && z >= 26.2 && z <= 33.8) return 0.36;
-    if (isOnRoad(x, z)) return 0.12;
-    return 0;
+    const app = WORLD_LANDMARKS.find(
+      (landmark) => Math.hypot(x - landmark.x, z - landmark.z) < (landmark.kind === 'spawn' ? 6.4 : 4.5)
+    );
+    return app ? 0.36 : 0;
   };
 
   // Sky Mood Color Targets (reused to eliminate per-frame allocations)
