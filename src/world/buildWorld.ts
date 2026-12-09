@@ -351,12 +351,12 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   });
   const waterGeo = new THREE.BoxGeometry(4.2, 0.08, 2.0);
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-  waterMesh.position.set(-23, 0.09, -34);
+  waterMesh.position.set(23, 0.09, -34);
   scene.add(waterMesh);
   disposables.push(waterGeo);
   const waterfallGeo = new THREE.BoxGeometry(0.18, 1.4, 2.2);
   const waterfallMesh = new THREE.Mesh(waterfallGeo, waterMat);
-  waterfallMesh.position.set(-23, 0.75, -34);
+  waterfallMesh.position.set(23, 0.75, -34);
   scene.add(waterfallMesh);
   disposables.push(waterfallGeo);
 
