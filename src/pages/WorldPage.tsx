@@ -915,7 +915,7 @@ export function WorldPage() {
       }
 
       // Water rush proximity audio near waterfall (-12, -14)
-      worldSound.updateWaterProximity(Math.hypot(p.x + 23, p.z + 34));
+      worldSound.updateWaterProximity(Math.hypot(p.x - 23, p.z + 34));
 
       // Update Voxel Avatar
       avatar.root.position.set(p.x, p.y, p.z);
