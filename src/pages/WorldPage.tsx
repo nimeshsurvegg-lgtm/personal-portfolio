@@ -566,7 +566,7 @@ export function WorldPage() {
     world.scene.add(avatar.root);
 
     setLoadPercent(100);
-    setLoadLabel('World Ready');
+    setLoadLabel('Phone Ready');
 
     const camera = new THREE.PerspectiveCamera(
       65,
@@ -1102,7 +1102,7 @@ export function WorldPage() {
                 INSIDE NIMESH’S PHONE
               </h1>
               <p className="mt-1 font-serif text-lg italic text-[#D9A441]">
-                Explore every region, NPC lore, and landmark directly in 2D.
+                Open your Profile, Project, Skills, Timeline, or Connect app in simple 2D mode.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -1150,7 +1150,7 @@ export function WorldPage() {
                     </h2>
                     <p className="mt-1 text-xs text-[#F4F1EA]/70">{lm.subtitle}</p>
                   </div>
-                  <span className="mt-4 font-mono text-[11px] text-[#D9A441]">OPEN REGION →</span>
+                  <span className="mt-4 font-mono text-[11px] text-[#D9A441]">OPEN APP →</span>
                 </button>
               );
             })}
@@ -1235,7 +1235,7 @@ export function WorldPage() {
                   className="inline-flex items-center gap-2 rounded-full bg-[#E85D2A] px-7 py-3.5 font-mono text-xs font-bold tracking-[0.16em] text-[#0B0D10] shadow-lg transition hover:bg-[#D9A441]"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  PLAY // ENTER WORLD
+                  OPEN PHONE WORLD
                 </button>
               )}
 
@@ -1551,7 +1551,7 @@ export function WorldPage() {
                 <div className="flex items-center justify-between gap-3 font-mono text-[10px] font-bold tracking-[0.12em]">
                   <span className="text-cyan-300">EXPLORER · LV {playerLevel}</span>
                   <span className="text-amber-300">{experiencePoints} XP</span>
-                  <span className="text-violet-300">{completedQuests.size}/{WORLD_QUESTS.length} MISSIONS</span>
+                  <span className="text-violet-300">{completedQuests.size}/{WORLD_QUESTS.length} TASKS</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/55">
                   <div style={{ width: levelProgress + '%' }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-amber-300 transition-[width] duration-500" />
@@ -1811,7 +1811,7 @@ export function WorldPage() {
                   camera)
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">E:</span> Inspect Landmark / Talk to NPCs
+                  <span className="text-[#E85D2A]">E:</span> Open App / Talk to Guide
                 </p>
                 <p>
                   <span className="text-[#E85D2A]">V:</span> Toggle 3rd-Person Voxel Avatar ↔
@@ -1821,7 +1821,7 @@ export function WorldPage() {
                   <span className="text-[#E85D2A]">M:</span> Open the Phone Home Screen Map
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">ESC / P:</span> Open Pause &amp; Checkpoint Menu
+                  <span className="text-[#E85D2A]">ESC / P:</span> Pause the phone world
                 </p>
               </div>
             )}
@@ -1829,8 +1829,7 @@ export function WorldPage() {
             {subOverlay === 'atlas' && (
               <div className="mt-4 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
                 <p className="font-mono text-[11px] text-[#F4F1EA]/75">
-                  Select any landmark below to teleport directly to its entrance plaza, or walk
-                  between regions freely on foot.
+                  Choose an app to jump straight to it, or explore the phone screen on foot.
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {WORLD_LANDMARKS.map((lm) => {
