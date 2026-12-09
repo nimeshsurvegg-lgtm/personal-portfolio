@@ -409,7 +409,7 @@ export function WorldPage() {
       );
       if (newlyCompleted) {
         showToast(
-          'MISSION COMPLETE',
+          'TASK COMPLETE',
           newlyCompleted.title,
           `+${newlyCompleted.rewardXp} XP · ${newlyCompleted.description}`
         );
@@ -1401,7 +1401,7 @@ export function WorldPage() {
                   >
                     <span className="flex items-center gap-1.5">
                       <Flag className="h-3.5 w-3.5 text-[#A78BFA]" />
-                      MISSIONS ({completedQuests.size}/{WORLD_QUESTS.length})
+                      TASKS ({completedQuests.size}/{WORLD_QUESTS.length})
                     </span>
                     <span>{showQuests ? '−' : '+'}</span>
                   </button>
@@ -1430,7 +1430,7 @@ export function WorldPage() {
                             aria-pressed={tracked}
                             onClick={() => {
                               setTrackedQuestId(quest.id);
-                              if (!done) showToast('MISSION TRACKED', quest.title, quest.description);
+                              if (!done) showToast('TASK STARTED', quest.title, quest.description);
                             }}
                             className={'block w-full rounded-xl border px-2.5 py-2 text-left transition ' + cardTone}
                           >
@@ -1491,13 +1491,13 @@ export function WorldPage() {
               <div className="relative h-20 w-20 overflow-hidden rounded-2xl border border-[#F4F1EA]/20 bg-[#14181F]/90 shadow-lg backdrop-blur-md sm:h-32 sm:w-32">
                 {/* Neon route band across the project archipelago */}
                 <div
-                  style={{ top: `${((-14 + 54) / 108) * 100}%` }}
+                  style={{ top: `${((-15 + 42) / 84) * 100}%` }}
                   className="absolute inset-x-0 h-1 bg-gradient-to-r from-violet-500/35 via-cyan-300/65 to-violet-500/35"
                 />
                 {/* Landmarks */}
                 {WORLD_LANDMARKS.map((lm) => {
-                  const mx = ((lm.x + 54) / 108) * 100;
-                  const mz = ((lm.z + 54) / 108) * 100;
+                  const mx = ((lm.x + 30) / 60) * 100;
+                  const mz = ((lm.z + 42) / 84) * 100;
                   const visited = visitedLandmarks.includes(lm.id);
                   const missionTarget = trackedQuest.district === lm.district && !visited;
                   return (
@@ -1522,8 +1522,8 @@ export function WorldPage() {
                   <div
                     key={cp.id}
                     style={{
-                      left: `${((cp.x + 54) / 108) * 100}%`,
-                      top: `${((cp.z + 54) / 108) * 100}%`,
+                      left: `${((cp.x + 30) / 60) * 100}%`,
+                      top: `${((cp.z + 42) / 84) * 100}%`,
                     }}
                     className={`absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 ${
                       lastCheckpointId === cp.id ? 'bg-[#6ee7b7]' : 'bg-[#6ee7b7]/35'
@@ -1533,8 +1533,8 @@ export function WorldPage() {
                 {/* Player Dot */}
                 <div
                   style={{
-                    left: `${((playerHud.x + 54) / 108) * 100}%`,
-                    top: `${((playerHud.z + 54) / 108) * 100}%`,
+                    left: `${((playerHud.x + 30) / 60) * 100}%`,
+                    top: `${((playerHud.z + 42) / 84) * 100}%,
                   }}
                   className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#E85D2A] shadow"
                 />
