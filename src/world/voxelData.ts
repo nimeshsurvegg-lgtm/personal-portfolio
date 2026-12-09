@@ -100,7 +100,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
     objective: 'Collect Knowledge Shards',
     target: 6,
     rewardXp: 200,
-    district: 'city',
+    district: 'projects',
   },
   {
     id: 'q3',
@@ -110,7 +110,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
     objective: 'Find hidden fragments',
     target: 3,
     rewardXp: 250,
-    district: 'city',
+    district: 'projects',
   },
   {
     id: 'q4',
@@ -143,6 +143,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
     district: 'contact',
   },
 ];
+
 
 export const WORLD_LANDMARKS: WorldLandmark[] = [
   {
