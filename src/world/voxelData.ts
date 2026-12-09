@@ -30,6 +30,9 @@ export interface WorldQuest {
   code: string;
   title: string;
   description: string;
+  objective: string;
+  target: number;
+  rewardXp: number;
   district: WorldDistrictId;
 }
 
@@ -83,42 +86,60 @@ export const WORLD_QUESTS: WorldQuest[] = [
     id: 'q1',
     code: 'QUEST 01',
     title: 'Origin Citadel',
-    description: 'Inspect the Grand Welcome Monument or talk to Guide Byte at Origin Spawn.',
+    description: 'Meet Guide Byte or inspect the Grand Welcome Monument to unlock your journey.',
+    objective: 'Find Guide Byte or activate the Citadel',
+    target: 1,
+    rewardXp: 125,
     district: 'spawn',
   },
   {
     id: 'q2',
     code: 'QUEST 02',
     title: 'Engineering City',
-    description: 'Walk through Engineering City and enter any of the 6 Project Islands.',
+    description: 'Recover five Knowledge Tokens hidden along the Engineering City routes.',
+    objective: 'Collect Knowledge Tokens',
+    target: 5,
+    rewardXp: 175,
     district: 'projects',
   },
   {
     id: 'q3',
     code: 'QUEST 03',
-    title: 'Explore All 6 Projects',
-    description: 'Visit at least 3 distinct Project Islands across Engineering City.',
+    title: 'Project Pathfinder',
+    description: 'Visit every Project Island and uncover the systems behind Nimesh’s featured builds.',
+    objective: 'Survey the 6 Project Islands',
+    target: 6,
+    rewardXp: 300,
     district: 'projects',
   },
   {
     id: 'q4',
     code: 'QUEST 04',
-    title: 'Ascend Skill Kingdom',
-    description: 'Explore the 5 Skill Kingdom buildings or pass the interactive Quiz.',
+    title: 'Skill Kingdom Summit',
+    description: 'Reach Skill Kingdom or prove your engineering knowledge in the skill trial.',
+    objective: 'Reach the summit or clear the Skill Trial',
+    target: 1,
+    rewardXp: 200,
     district: 'skills',
   },
   {
     id: 'q5',
     code: 'QUEST 05',
-    title: 'Walk Journey Path',
-    description: 'Follow the cobblestone trail through Academic, Freelance & Hackathon landmarks.',
+    title: 'Journey Path',
+    description: 'Follow the trail and meet Archivist Mira to unlock the story behind the builds.',
+    objective: 'Meet Mira or inspect the Journey Path',
+    target: 1,
+    rewardXp: 175,
     district: 'journey',
   },
   {
     id: 'q6',
     code: 'QUEST 06',
     title: 'Contact Observatory',
-    description: 'Cross the Northern Skybridge to reach the Contact Observatory.',
+    description: 'Reach the Northern Observatory and activate its signal beacon.',
+    objective: 'Reach the terminal or meet Signal Nova',
+    target: 1,
+    rewardXp: 250,
     district: 'contact',
   },
 ];
