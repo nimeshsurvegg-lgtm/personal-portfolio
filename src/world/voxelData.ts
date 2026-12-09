@@ -105,7 +105,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
   {
     id: 'q3',
     code: 'QUEST 03',
-    title: 'Project Pathfinder',
+    title: 'Explore All 6 Projects',
     description: 'Visit every Project Island and uncover the systems behind Nimesh’s featured builds.',
     objective: 'Survey the 6 Project Islands',
     target: 6,
@@ -115,7 +115,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
   {
     id: 'q4',
     code: 'QUEST 04',
-    title: 'Skill Kingdom Summit',
+    title: 'Ascend Skill Kingdom',
     description: 'Reach Skill Kingdom or prove your engineering knowledge in the skill trial.',
     objective: 'Reach the summit or clear the Skill Trial',
     target: 1,
@@ -125,7 +125,7 @@ export const WORLD_QUESTS: WorldQuest[] = [
   {
     id: 'q5',
     code: 'QUEST 05',
-    title: 'Journey Path',
+    title: 'Walk Journey Path',
     description: 'Follow the trail and meet Archivist Mira to unlock the story behind the builds.',
     objective: 'Meet Mira or inspect the Journey Path',
     target: 1,
