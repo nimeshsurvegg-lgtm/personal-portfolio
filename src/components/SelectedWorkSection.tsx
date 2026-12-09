@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,8 +16,11 @@ import { ARCHIVE_PROJECTS, FEATURED_PROJECTS, type ProjectCaseStudy } from '../d
 import { KineticText } from './KineticText';
 import { ProjectVisual } from './ProjectVisual';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export function SelectedWorkSection() {
   const [inspectProject, setInspectProject] = useState<ProjectCaseStudy | null>(null);
+  const freelanceExperience = PROFILE.experience.find((entry) => entry.role === 'Freelance Web Developer');
   const sectionRef = useRef<HTMLElement>(null);
   const projectViewportRef = useRef<HTMLDivElement>(null);
   const projectTrackRef = useRef<HTMLDivElement>(null);
@@ -235,10 +236,10 @@ export function SelectedWorkSection() {
               PRODUCTION CLIENT WEBSITES
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#F4F1EA]/75">
-              {PROFILE.experience[0].highlights[0]}
+              {freelanceExperience?.highlights[0]}
             </p>
             <div className="mt-4 space-y-2">
-              {PROFILE.experience[0].clients.map((client) =>
+              {freelanceExperience?.clients.map((client) =>
                 client.url ? (
                   <a
                     key={client.name}
