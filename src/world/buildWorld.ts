@@ -133,59 +133,6 @@ function makeNameplateSprite(title: string, accent: string, subtitle?: string): 
   return sprite;
 }
 
-function makeWelcomeSignTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 720;
-  canvas.height = 340;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = '#10141B';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#E85D2A';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
-  ctx.strokeStyle = 'rgba(217, 164, 65, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-
-  ctx.fillStyle = '#D9A441';
-  ctx.font = 'bold 20px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText("ORIGIN ISLAND // NIMESH'S DIGITAL UNIVERSE", 360, 66);
-
-  ctx.fillStyle = '#F4F1EA';
-  ctx.font = 'bold 42px system-ui, sans-serif';
-  ctx.fillText('NIMESH SURVE', 360, 128);
-
-  ctx.fillStyle = '#E85D2A';
-  ctx.font = '600 22px system-ui, sans-serif';
-  ctx.fillText('Welcome to Nimesh’s Digital Universe', 360, 182);
-
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '17px system-ui, sans-serif';
-  ctx.fillText('Engineering City (N) · Skill Kingdom (E) · Journey Path (W)', 360, 234);
-
-  ctx.fillStyle = '#38BDF8';
-  ctx.font = 'bold 16px monospace';
-  ctx.fillText('[WASD] Explore · [E] Inspect · [M] Atlas Warp · [V] Camera', 360, 286);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function isRiver(x: number, z: number): boolean {
-  const riverZ = -14 + Math.sin(x * 0.13) * 1.4;
-  return Math.abs(z - riverZ) < 2.25 && Math.abs(x) < 49;
-}
-
-function isOnBridge(x: number, z: number): boolean {
-  const onCenterBridge = Math.abs(x) <= 2.6 && z >= -17 && z <= -11;
-  const onWestBridge = Math.abs(x + 24) <= 2.2 && z >= -17 && z <= -11;
-  const onEastBridge = Math.abs(x - 24) <= 2.2 && z >= -17 && z <= -11;
-  return onCenterBridge || onWestBridge || onEastBridge;
-}
-
 function isOnRoad(x: number, z: number): boolean {
   // Grand North-South Avenue (Contact Observatory -> MumbAIR -> Origin -> Southern Arch)
   if (Math.abs(x) <= 2.2 && z >= -48 && z <= 32) return true;
@@ -874,8 +821,6 @@ export function buildVoxelWorld(quality: 'low' | 'medium' | 'high'): BuiltVoxelW
   scene.add(ambientParticles);
 
   const getGroundHeight = (x: number, z: number) => {
-    if (isOnBridge(x, z)) return 0.55;
-    if (isRiver(x, z)) return -0.35;
     const mountainH = getSkillKingdomElevation(x, z);
     if (mountainH > 0) return mountainH;
     // Northern Contact Observatory & Ramps
