@@ -174,6 +174,8 @@ export function WorldPage() {
     'none' | 'controls' | 'settings' | 'credits' | 'achievements' | 'atlas'
   >('none');
   const [showQuests, setShowQuests] = useState(true);
+  const [trackedQuestId, setTrackedQuestId] = useState('q1');
+  const previousCompletedQuestsRef = useRef<string[] | null>(null);
   const [isTouchViewport, setIsTouchViewport] = useState(false);
   const [mobileSprint, setMobileSprint] = useState(false);
 
@@ -349,14 +351,39 @@ export function WorldPage() {
     const done = new Set<string>();
     const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (visitedLandmarks.includes('spawn-plaza') || metNpcs.includes('npc-byte')) done.add('q1');
-    if (projectCount >= 1) done.add('q2');
-    if (projectCount >= 3) done.add('q3');
+    if (collectedTokens.length >= 5) done.add('q2');
+    if (projectCount >= 6) done.add('q3');
     if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q4');
     if (visitedLandmarks.includes('journey-path') || metNpcs.includes('npc-mira')) done.add('q5');
     if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
       done.add('q6');
     return done;
-  }, [visitedLandmarks, metNpcs, skillChallengeDone]);
+  }, [visitedLandmarks, collectedTokens, metNpcs, skillChallengeDone]);
+
+  const questProgress = useMemo(
+    (): Record<string, { current: number; target: number }> => {
+      const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
+      return {
+        q1: { current: completedQuests.has('q1') ? 1 : 0, target: 1 },
+        q2: { current: Math.min(collectedTokens.length, 5), target: 5 },
+        q3: { current: Math.min(projectCount, 6), target: 6 },
+        q4: { current: completedQuests.has('q4') ? 1 : 0, target: 1 },
+        q5: { current: completedQuests.has('q5') ? 1 : 0, target: 1 },
+        q6: { current: completedQuests.has('q6') ? 1 : 0, target: 1 },
+      };
+    },
+    [visitedLandmarks, collectedTokens.length, completedQuests]
+  );
+
+  const experiencePoints = useMemo(
+    () =>
+      collectedTokens.length * 25 +
+      WORLD_QUESTS.reduce((total, quest) => total + (completedQuests.has(quest.id) ? quest.rewardXp : 0), 0),
+    [collectedTokens.length, completedQuests]
+  );
+  const playerLevel = Math.floor(experiencePoints / 250) + 1;
+  const levelProgress = ((experiencePoints % 250) / 250) * 100;
+  const trackedQuest = WORLD_QUESTS.find((quest) => quest.id === trackedQuestId) ?? WORLD_QUESTS[0];
 
   // Evaluate achievements whenever milestones change
   useEffect(() => {
@@ -367,6 +394,24 @@ export function WorldPage() {
     if (unlockedDiscoveries.length >= 1) unlockAchievement(WORLD_ACHIEVEMENTS[3]);
     if (completedQuests.size >= WORLD_QUESTS.length) unlockAchievement(WORLD_ACHIEVEMENTS[4]);
   }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, completedQuests, unlockAchievement]);
+
+  useEffect(() => {
+    const previous = previousCompletedQuestsRef.current;
+    const current = Array.from(completedQuests);
+    if (previous !== null) {
+      const newlyCompleted = WORLD_QUESTS.find(
+        (quest) => current.includes(quest.id) && !previous.includes(quest.id)
+      );
+      if (newlyCompleted) {
+        showToast(
+          'MISSION COMPLETE',
+          newlyCompleted.title,
+          `+${newlyCompleted.rewardXp} XP · ${newlyCompleted.description}`
+        );
+      }
+    }
+    previousCompletedQuestsRef.current = current;
+  }, [completedQuests, showToast]);
 
   const openLandmark = useCallback((lm: WorldLandmark) => {
     worldSound.playInteract();
@@ -426,6 +471,7 @@ export function WorldPage() {
       setAchievements([]);
       setLastCheckpointId('cp-spawn');
       setSkillChallengeDone(false);
+      setTrackedQuestId('q1');
       playerRef.current = {
         ...DEFAULT_SPAWN,
         vy: 0,
@@ -1334,47 +1380,78 @@ export function WorldPage() {
                 </span>
               </div>
 
-              {/* Left Collapsible Quest & Collectibles Tracker (flows cleanly under buttons at any width) */}
-              <div className="mt-1 hidden w-64 sm:block">
-                <div className="rounded-2xl border border-[#F4F1EA]/15 bg-[#14181F]/86 p-3.5 backdrop-blur-md">
+              {/* Neon mission log with live objectives */}
+              <div className="mt-1 hidden w-72 sm:block">
+                <div className="rounded-2xl border border-[#38BDF8]/40 bg-[#071224]/90 p-3.5 shadow-[0_0_28px_rgba(56,189,248,0.12)] backdrop-blur-xl">
                   <button
                     type="button"
                     onClick={() => setShowQuests((q) => !q)}
-                    className="flex w-full items-center justify-between font-mono text-[11px] font-semibold tracking-[0.14em] text-[#D9A441]"
+                    className="flex w-full items-center justify-between font-mono text-[11px] font-bold tracking-[0.14em] text-[#38BDF8]"
                   >
                     <span className="flex items-center gap-1.5">
-                      <Flag className="h-3.5 w-3.5 text-[#E85D2A]" />
+                      <Flag className="h-3.5 w-3.5 text-[#A78BFA]" />
                       QUESTS ({completedQuests.size}/{WORLD_QUESTS.length})
                     </span>
                     <span>{showQuests ? '−' : '+'}</span>
                   </button>
 
                   {showQuests && (
-                    <div className="mt-2.5 space-y-1.5">
-                      {WORLD_QUESTS.map((q) => {
-                        const done = completedQuests.has(q.id);
+                    <div className="mt-2.5 max-h-[54vh] space-y-1.5 overflow-y-auto pr-1">
+                      {WORLD_QUESTS.map((quest) => {
+                        const done = completedQuests.has(quest.id);
+                        const tracked = trackedQuestId === quest.id;
+                        const progress = questProgress[quest.id];
+                        const percent = Math.min(100, (progress.current / progress.target) * 100);
+                        const cardTone = done
+                          ? 'border-emerald-400/25 bg-emerald-950/45 text-emerald-100'
+                          : tracked
+                            ? 'border-cyan-300/70 bg-cyan-950/45 text-white shadow-[0_0_16px_rgba(34,211,238,0.12)]'
+                            : 'border-white/5 bg-[#0B1020]/80 text-[#F4F1EA]/85 hover:border-violet-300/40';
+                        const progressTone = done
+                          ? 'bg-emerald-300'
+                          : tracked
+                            ? 'bg-gradient-to-r from-cyan-400 to-violet-400'
+                            : 'bg-violet-400/80';
                         return (
-                          <div
-                            key={q.id}
-                            className={`rounded-xl px-2.5 py-1.5 text-[11px] ${
-                              done ? 'bg-[#2D6A4F]/25 text-[#6ee7b7]' : 'bg-[#0B0D10]/70 text-[#F4F1EA]/85'
-                            }`}
+                          <button
+                            key={quest.id}
+                            type="button"
+                            aria-pressed={tracked}
+                            onClick={() => {
+                              setTrackedQuestId(quest.id);
+                              if (!done) showToast('MISSION TRACKED', quest.title, quest.description);
+                            }}
+                            className={'block w-full rounded-xl border px-2.5 py-2 text-left transition ' + cardTone}
                           >
-                            <div className="flex items-center justify-between font-mono text-[9px]">
-                              <span>{q.code}</span>
-                              {done && <CheckCircle2 className="h-3 w-3" />}
+                            <div className="flex items-center justify-between gap-2 font-mono text-[9px]">
+                              <span className={tracked ? 'text-[#38BDF8]' : 'text-[#A78BFA]'}>{quest.code}</span>
+                              {done ? (
+                                <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                              ) : (
+                                <span className="text-amber-300">+{quest.rewardXp} XP</span>
+                              )}
                             </div>
-                            <p className="font-semibold leading-tight">{q.title}</p>
-                          </div>
+                            <p className="mt-0.5 font-semibold leading-tight">{quest.title}</p>
+                            <p className="mt-0.5 text-[9px] leading-snug text-white/65">{quest.description}</p>
+                            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-black/50">
+                              <div style={{ width: percent + '%' }} className={'h-full rounded-full transition-[width] duration-500 ' + progressTone} />
+                            </div>
+                            <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[8px] text-white/55">
+                              <span>{quest.objective}</span>
+                              <span>{progress.current}/{progress.target}</span>
+                            </div>
+                          </button>
                         );
                       })}
-
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-[#F4F1EA]/10 pt-2 font-mono text-[10px]">
-                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#D9A441]">
-                          TOKENS: {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
+                      <div className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2 font-mono text-[9px]">
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-amber-300">
+                          TOKENS {collectedTokens.length}/{KNOWLEDGE_TOKENS.length}
                         </div>
-                        <div className="rounded-lg bg-[#0B0D10]/70 px-2 py-1 text-[#38BDF8]">
-                          SECRETS: {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-cyan-300">
+                          SECRETS {unlockedDiscoveries.length}/{HIDDEN_DISCOVERIES.length}
+                        </div>
+                        <div className="rounded-lg bg-black/35 px-2 py-1 text-violet-300">
+                          LV. {playerLevel}
                         </div>
                       </div>
                     </div>
@@ -1411,6 +1488,7 @@ export function WorldPage() {
                   const mx = ((lm.x + 54) / 108) * 100;
                   const mz = ((lm.z + 54) / 108) * 100;
                   const visited = visitedLandmarks.includes(lm.id);
+                  const missionTarget = trackedQuest.district === lm.district && !visited;
                   return (
                     <button
                       key={lm.id}
@@ -1418,8 +1496,12 @@ export function WorldPage() {
                       title={`Fast travel: ${lm.title}`}
                       onClick={() => teleportToDistrict(lm.x, lm.z + 4.5, lm.title.split('//')[0])}
                       style={{ left: `${mx}%`, top: `${mz}%`, backgroundColor: lm.accent }}
-                      className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-white/40 transition hover:scale-150 ${
-                        visited ? 'opacity-100' : 'opacity-65'
+                      className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition hover:scale-150 ${
+                        missionTarget
+                          ? 'z-10 scale-125 animate-pulse ring-2 ring-cyan-200 opacity-100'
+                          : visited
+                            ? 'ring-1 ring-white/50 opacity-100'
+                            : 'ring-1 ring-white/35 opacity-65'
                       }`}
                     />
                   );
@@ -1451,6 +1533,24 @@ export function WorldPage() {
               </div>
             </div>
           </div>
+
+          {gamePhase === 'playing' && !pauseMenuOpen && (
+            <div className="pointer-events-none fixed bottom-3 left-1/2 z-10 hidden w-[min(92vw,440px)] -translate-x-1/2 md:block">
+              <div className="rounded-2xl border border-cyan-300/35 bg-[#071224]/90 px-4 py-2.5 shadow-[0_0_24px_rgba(56,189,248,0.14)] backdrop-blur-xl">
+                <div className="flex items-center justify-between gap-3 font-mono text-[10px] font-bold tracking-[0.12em]">
+                  <span className="text-cyan-300">EXPLORER · LV {playerLevel}</span>
+                  <span className="text-amber-300">{experiencePoints} XP</span>
+                  <span className="text-violet-300">{completedQuests.size}/{WORLD_QUESTS.length} MISSIONS</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/55">
+                  <div style={{ width: levelProgress + '%' }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-amber-300 transition-[width] duration-500" />
+                </div>
+                <p className="mt-1.5 truncate font-mono text-[9px] text-white/65">
+                  TRACKING: <span className="font-bold text-cyan-200">{trackedQuest.title}</span>
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Center-Top Discovery / Achievement / Checkpoint Toast */}
           {bannerToast && (
