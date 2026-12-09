@@ -49,6 +49,22 @@ export function ScrollMotionLayer() {
         );
         cards.forEach((card) => {
           card.classList.add('motion-depth-card');
+          gsap.fromTo(
+            card,
+            { rotateX: 7, rotateY: -4, z: -28, transformPerspective: 1200 },
+            {
+              rotateX: 0,
+              rotateY: 0,
+              z: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 92%',
+                end: 'top 48%',
+                scrub: 0.7,
+              },
+            }
+          );
           const move = (event: PointerEvent) => {
             if (event.pointerType === 'touch') return;
             const rect = card.getBoundingClientRect();
