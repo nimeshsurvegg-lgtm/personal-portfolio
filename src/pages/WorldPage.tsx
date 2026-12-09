@@ -1534,7 +1534,7 @@ export function WorldPage() {
                 <div
                   style={{
                     left: `${((playerHud.x + 30) / 60) * 100}%`,
-                    top: `${((playerHud.z + 42) / 84) * 100}%,
+                    top: `${((playerHud.z + 42) / 84) * 100}%`,
                   }}
                   className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#E85D2A] shadow"
                 />
