@@ -46,7 +46,7 @@ type SkyMode = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
 type CameraMode = 'third' | 'first';
 type GamePhase = 'title' | 'swoop' | 'playing';
 
-const STORAGE_KEY = 'nimesh_universe_progress_v3';
+const STORAGE_KEY = 'nimesh_phone_world_progress_v1';
 
 interface SavedProgress {
   hasSave: boolean;
@@ -58,9 +58,10 @@ interface SavedProgress {
   metNpcs: string[];
   achievements: string[];
   skillChallengeDone: boolean;
+  openedLinks: string[];
 }
 
-const DEFAULT_SPAWN = { x: 0, y: 0.5, z: 8, yaw: Math.PI };
+const DEFAULT_SPAWN = { x: 0, y: 0.55, z: 33, yaw: Math.PI };
 
 function defaultProgress(): SavedProgress {
   return {
@@ -73,6 +74,7 @@ function defaultProgress(): SavedProgress {
     metNpcs: [],
     achievements: [],
     skillChallengeDone: false,
+    openedLinks: [],
   };
 }
 
@@ -94,6 +96,7 @@ function loadProgress(): SavedProgress {
       metNpcs: Array.isArray(parsed.metNpcs) ? parsed.metNpcs : [],
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       skillChallengeDone: Boolean(parsed.skillChallengeDone),
+      openedLinks: Array.isArray(parsed.openedLinks) ? parsed.openedLinks : [],
     };
   } catch {
     return defaultProgress();
@@ -107,8 +110,8 @@ function resolveCollision(
   radius: number,
   colliders: ColliderBox[]
 ): { x: number; z: number } {
-  let nx = Math.max(-48, Math.min(48, x));
-  let nz = Math.max(-52, Math.min(46, z));
+  let nx = Math.max(-28, Math.min(28, x));
+  let nz = Math.max(-39, Math.min(39, z));
 
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
@@ -156,7 +159,7 @@ export function WorldPage() {
 
   const [gamePhase, setGamePhase] = useState<GamePhase>('title');
   const [loadPercent, setLoadPercent] = useState(12);
-  const [loadLabel, setLoadLabel] = useState('Initializing Voxel Renderer...');
+  const [loadLabel, setLoadLabel] = useState('Starting Nimesh Phone OS...');
   const [webglError, setWebglError] = useState(false);
   const [twoDMode, setTwoDMode] = useState(false);
 
@@ -192,6 +195,7 @@ export function WorldPage() {
   const [skillChallengeDone, setSkillChallengeDone] = useState<boolean>(
     initialSave.skillChallengeDone
   );
+  const [openedLinks, setOpenedLinks] = useState<string[]>(initialSave.openedLinks);
 
   // Active UI prompts / panels
   const [nearbyLandmark, setNearbyLandmark] = useState<WorldLandmark | null>(null);
@@ -306,6 +310,7 @@ export function WorldPage() {
         metNpcs,
         achievements,
         skillChallengeDone,
+        openedLinks,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -320,6 +325,7 @@ export function WorldPage() {
     metNpcs,
     achievements,
     skillChallengeDone,
+    openedLinks,
     playerHud.x,
     playerHud.z,
   ]);
@@ -351,28 +357,27 @@ export function WorldPage() {
     const done = new Set<string>();
     const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (visitedLandmarks.includes('spawn-plaza') || metNpcs.includes('npc-byte')) done.add('q1');
-    if (collectedTokens.length >= 6) done.add('q2');
-    if (unlockedDiscoveries.length >= 3) done.add('q3');
-    if (projectCount >= 6) done.add('q4');
-    if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q5');
-    if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
-      done.add('q6');
+    if (projectCount >= 3) done.add('q2');
+    if (collectedTokens.length >= 6) done.add('q3');
+    if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q4');
+    if (visitedLandmarks.includes('journey-path') || metNpcs.includes('npc-mira')) done.add('q5');
+    if (openedLinks.includes('linkedin') && openedLinks.includes('github')) done.add('q6');
     return done;
-  }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, metNpcs, skillChallengeDone]);
+  }, [visitedLandmarks, collectedTokens, unlockedDiscoveries, metNpcs, skillChallengeDone, openedLinks]);
 
   const questProgress = useMemo(
     (): Record<string, { current: number; target: number }> => {
       const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
       return {
         q1: { current: completedQuests.has('q1') ? 1 : 0, target: 1 },
-        q2: { current: Math.min(collectedTokens.length, 6), target: 6 },
-        q3: { current: Math.min(unlockedDiscoveries.length, 3), target: 3 },
-        q4: { current: Math.min(projectCount, 6), target: 6 },
+        q2: { current: Math.min(projectCount, 3), target: 3 },
+        q3: { current: Math.min(collectedTokens.length, 6), target: 6 },
+        q4: { current: completedQuests.has('q4') ? 1 : 0, target: 1 },
         q5: { current: completedQuests.has('q5') ? 1 : 0, target: 1 },
-        q6: { current: completedQuests.has('q6') ? 1 : 0, target: 1 },
+        q6: { current: Math.min(openedLinks.length, 2), target: 2 },
       };
     },
-    [visitedLandmarks, collectedTokens.length, completedQuests]
+    [visitedLandmarks, collectedTokens.length, openedLinks.length, completedQuests]
   );
 
   const experiencePoints = useMemo(
@@ -412,6 +417,11 @@ export function WorldPage() {
     }
     previousCompletedQuestsRef.current = current;
   }, [completedQuests, showToast]);
+
+  const noteProfileLinkOpen = useCallback((channel: 'linkedin' | 'github') => {
+    setOpenedLinks((prev) => (prev.includes(channel) ? prev : [...prev, channel]));
+    showToast('PROFILE LINK OPENED', channel === 'linkedin' ? 'LinkedIn' : 'GitHub', 'You can follow or connect from the profile page.');
+  }, [showToast]);
 
   const openLandmark = useCallback((lm: WorldLandmark) => {
     worldSound.playInteract();
@@ -471,6 +481,7 @@ export function WorldPage() {
       setAchievements([]);
       setLastCheckpointId('cp-spawn');
       setSkillChallengeDone(false);
+      setOpenedLinks([]);
       setTrackedQuestId('q1');
       playerRef.current = {
         ...DEFAULT_SPAWN,
@@ -548,7 +559,7 @@ export function WorldPage() {
     container.appendChild(renderer.domElement);
 
     setLoadPercent(62);
-    setLoadLabel('Building the Neon Adventure Hub...');
+    setLoadLabel('Loading your apps...');
 
     const world = buildVoxelWorld(quality);
     const avatar = createVoxelPlayerAvatar();
@@ -737,7 +748,7 @@ export function WorldPage() {
 
       world.cloudGroup.children.forEach((c, idx) => {
         c.position.x += dt * (0.45 + (idx % 3) * 0.15);
-        if (c.position.x > 58) c.position.x = -58;
+        if (c.position.x > 26) c.position.x = -26;
       });
 
       world.windFoliage.forEach((f) => {
@@ -807,9 +818,9 @@ export function WorldPage() {
       // PHASE 1: Title Orbital Flyover
       if (gamePhaseRef.current === 'title') {
         const orbitAngle = elapsed * 0.14;
-        const cx = Math.sin(orbitAngle) * 40;
-        const cz = Math.cos(orbitAngle) * 40;
-        camera.position.set(cx, 21 + Math.sin(elapsed * 0.35) * 2.2, cz);
+        const cx = Math.sin(orbitAngle) * 48;
+        const cz = Math.cos(orbitAngle) * 48;
+        camera.position.set(cx, 24 + Math.sin(elapsed * 0.35) * 1.4, cz);
         camera.lookAt(0, 2.5, -4);
         swoopRef.current.startPos.copy(camera.position);
 
@@ -904,7 +915,7 @@ export function WorldPage() {
       }
 
       // Water rush proximity audio near waterfall (-12, -14)
-      worldSound.updateWaterProximity(Math.hypot(p.x - 41, p.z + 18));
+      worldSound.updateWaterProximity(Math.hypot(p.x + 23, p.z + 34));
 
       // Update Voxel Avatar
       avatar.root.position.set(p.x, p.y, p.z);
@@ -1029,10 +1040,10 @@ export function WorldPage() {
 
         // 5. Determine active Region
         let region: WorldDistrictId = 'spawn';
-        if (p.z < -41) region = 'contact';
-        else if (p.z < -12) region = 'projects';
-        else if (p.x > 16 && p.z >= 6) region = 'skills';
-        else if (p.x < -12 || p.z > 20) region = 'journey';
+        if (p.z < -25) region = 'contact';
+        else if (p.z < 8) region = 'projects';
+        else if (p.x > 12 && p.z > 10) region = 'skills';
+        else if (p.x < -12 && p.z > 10) region = 'journey';
 
         setPlayerHud({ x: p.x, z: p.z, yaw: p.yaw, district: region });
       }
@@ -1088,7 +1099,7 @@ export function WorldPage() {
                 2D QUICK EXPLORER // ACCESSIBILITY MODE
               </p>
               <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-5xl">
-                NIMESH’S DIGITAL UNIVERSE
+                INSIDE NIMESH’S PHONE
               </h1>
               <p className="mt-1 font-serif text-lg italic text-[#D9A441]">
                 Explore every region, NPC lore, and landmark directly in 2D.
@@ -1150,6 +1161,7 @@ export function WorldPage() {
             landmark={activeLandmark}
             onClose={() => setActiveLandmark(null)}
             onChallengeComplete={() => setSkillChallengeDone(true)}
+            onProfileLinkVisit={noteProfileLinkOpen}
           />
         )}
       </div>
@@ -1171,8 +1183,8 @@ export function WorldPage() {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-gradient-to-t from-[#0B0D10]/90 via-[#0B0D10]/45 to-[#0B0D10]/75 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-2xl rounded-3xl border border-[#F4F1EA]/15 bg-[#14181F]/88 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
             <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.2em] text-[#D9A441]">
-              <span>INTERACTIVE VOXEL UNIVERSE // CONNECTED DISTRICTS</span>
-              <span>{loadPercent < 100 ? `${loadPercent}%` : 'UNIVERSE LIVE'}</span>
+              <span>PHONE WORLD // PROFILE TASKS</span>
+              <span>{loadPercent < 100 ? `${loadPercent}%` : 'PHONE READY'}</span>
             </div>
 
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#0B0D10]">
@@ -1191,9 +1203,8 @@ export function WorldPage() {
             </p>
 
             <p className="mt-4 text-xs leading-relaxed text-[#F4F1EA]/78 sm:text-sm">
-              Walk across Origin Island under the monumental NIMESH archway, step inside all 6
-              Engineering City project landmarks, climb Skill Kingdom, follow Journey Path, and
-              reach the Northern Contact Observatory.
+              Walk around the phone screen, open the Profile app, explore project apps, collect fact chips,
+              and visit Skills, Timeline, and Connect. Press E near an app to open it.
             </p>
 
             {/* Primary Play Actions */}
@@ -1344,7 +1355,7 @@ export function WorldPage() {
                     setSubOverlay((s) => (s === 'atlas' ? 'none' : 'atlas'));
                   }}
                   className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/40 bg-[#14181F]/88 px-2.5 py-1.5 font-mono text-[10px] text-[#38BDF8] backdrop-blur-md transition hover:border-[#E85D2A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-[11px]"
-                  title="Open Universe Atlas & Guided Warp (M)"
+                  title="Open Phone Home Screen Map (M)"
                 >
                   <MapIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">ATLAS [M]</span>
@@ -1593,7 +1604,7 @@ export function WorldPage() {
           {/* Bottom Controls Hint (Desktop) */}
           {!isTouchViewport && (
             <div className="pointer-events-none fixed bottom-3 left-4 z-10 hidden rounded-full border border-[#F4F1EA]/12 bg-[#14181F]/80 px-4 py-1.5 font-mono text-[10px] text-[#F4F1EA]/75 backdrop-blur-md lg:block">
-              WASD Move · Mouse Turn · SHIFT Sprint · SPACE Jump · E Interact · M Atlas · V Camera · ESC Pause
+              WASD Move · Mouse Look · SHIFT Sprint · SPACE Jump · E Open App · M Home Screen · V Camera · ESC Pause
             </div>
           )}
 
@@ -1807,7 +1818,7 @@ export function WorldPage() {
                   1st-Person View
                 </p>
                 <p>
-                  <span className="text-[#E85D2A]">M:</span> Open Universe Atlas &amp; Guided Fast Travel
+                  <span className="text-[#E85D2A]">M:</span> Open the Phone Home Screen Map
                 </p>
                 <p>
                   <span className="text-[#E85D2A]">ESC / P:</span> Open Pause &amp; Checkpoint Menu
@@ -1993,6 +2004,7 @@ export function WorldPage() {
           landmark={activeLandmark}
           onClose={() => setActiveLandmark(null)}
           onChallengeComplete={() => setSkillChallengeDone(true)}
+          onProfileLinkVisit={noteProfileLinkOpen}
         />
       )}
     </div>
