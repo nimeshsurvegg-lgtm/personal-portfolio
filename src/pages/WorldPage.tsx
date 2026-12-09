@@ -351,10 +351,10 @@ export function WorldPage() {
     const done = new Set<string>();
     const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
     if (visitedLandmarks.includes('spawn-plaza') || metNpcs.includes('npc-byte')) done.add('q1');
-    if (collectedTokens.length >= 5) done.add('q2');
-    if (projectCount >= 6) done.add('q3');
-    if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q4');
-    if (visitedLandmarks.includes('journey-path') || metNpcs.includes('npc-mira')) done.add('q5');
+    if (collectedTokens.length >= 6) done.add('q2');
+    if (unlockedDiscoveries.length >= 3) done.add('q3');
+    if (projectCount >= 6) done.add('q4');
+    if (visitedLandmarks.includes('skill-kingdom') || skillChallengeDone) done.add('q5');
     if (visitedLandmarks.includes('contact-observatory') || metNpcs.includes('npc-nova'))
       done.add('q6');
     return done;
@@ -365,9 +365,9 @@ export function WorldPage() {
       const projectCount = visitedLandmarks.filter((id) => id.startsWith('proj-')).length;
       return {
         q1: { current: completedQuests.has('q1') ? 1 : 0, target: 1 },
-        q2: { current: Math.min(collectedTokens.length, 5), target: 5 },
-        q3: { current: Math.min(projectCount, 6), target: 6 },
-        q4: { current: completedQuests.has('q4') ? 1 : 0, target: 1 },
+        q2: { current: Math.min(collectedTokens.length, 6), target: 6 },
+        q3: { current: Math.min(unlockedDiscoveries.length, 3), target: 3 },
+        q4: { current: Math.min(projectCount, 6), target: 6 },
         q5: { current: completedQuests.has('q5') ? 1 : 0, target: 1 },
         q6: { current: completedQuests.has('q6') ? 1 : 0, target: 1 },
       };
@@ -1390,7 +1390,7 @@ export function WorldPage() {
                   >
                     <span className="flex items-center gap-1.5">
                       <Flag className="h-3.5 w-3.5 text-[#A78BFA]" />
-                      QUESTS ({completedQuests.size}/{WORLD_QUESTS.length})
+                      MISSIONS ({completedQuests.size}/{WORLD_QUESTS.length})
                     </span>
                     <span>{showQuests ? '−' : '+'}</span>
                   </button>
